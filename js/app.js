@@ -152,23 +152,25 @@
   function renderMap(){
     var ids = Object.keys(TRIPS);
     var done = 0;
-    ids.forEach(function(id){ if (S.trips && S.trips[id]) done += 1; });
+    var doneMap = {};
+    ids.forEach(function(id){ if (S.trips && S.trips[id]) { done += 1; doneMap[id] = true; } });
+    function decorate(svg){
+      ids.forEach(function(id){
+        if (!doneMap[id]) return;
+        svg = svg.split('class="q ' + id + '"').join('class="q ' + id + ' done"');
+        svg = svg.split('class="qlab" data-act="trip-open" data-id="' + id + '"').join('class="qlab done" data-act="trip-open" data-id="' + id + '"');
+      });
+      return svg;
+    }
     var html = pagebar('Карта испанского мира', 'home');
     html += '<div class="mapintro"><span class="mapintro-ic">' + icon('map') + '</span>' +
-      '<div><b>Выбери страну</b><small>Нажми — и проживи один день там: узнаешь слова, еду и обычаи. Пройдено: ' + done + ' / ' + ids.length + '</small></div></div>';
-    html += '<div class="mapgrid">';
-    ids.forEach(function(id){
-      var tr = TRIPS[id], c = null;
-      for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i].id === id) c = COUNTRIES[i];
-      var isDone = !!(S.trips && S.trips[id]);
-      html += '<button class="mcountry' + (isDone ? ' done' : '') + '" data-act="trip-open" data-id="' + id + '">' +
-        '<span class="mflag">' + tr.flag + '</span>' +
-        '<span class="mname">' + (c ? c.name : id) + '</span>' +
-        '<span class="mcap">' + (c ? c.capital : '') + '</span>' +
-        (isDone ? '<span class="mdone">' + icon('check') + ' пройдено</span>' : '<span class="mgo">один день →</span>') +
-        '</button>';
-    });
-    html += '</div>';
+      '<div><b>Выбери страну на карте</b><small>Нажми на оранжевую страну — и проживи там один день. Пройдено: ' + done + ' / ' + ids.length + '</small></div></div>';
+    html += '<div class="maplegend">' +
+      '<span><i class="mld mld-q"></i>квест</span>' +
+      '<span><i class="mld mld-s"></i>говорят по-испански</span>' +
+      '<span><i class="mld mld-w"></i>не говорят</span></div>';
+    html += '<div class="mapcard"><div class="mapcard-h"><b>🇪🇸 Испания</b><small>Европа</small></div>' + decorate(MAP_SP) + '</div>';
+    html += '<div class="mapcard"><div class="mapcard-h"><b>🌎 Латинская Америка</b><small>нажми на страну</small></div>' + decorate(MAP_LA) + '</div>';
     return html;
   }
 

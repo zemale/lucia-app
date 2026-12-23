@@ -269,3 +269,27 @@ p{margin:0}
 .tripend-rew{display:inline-flex;align-items:center;gap:6px;background:var(--teal-soft);color:#155E54;font-weight:700;font-size:14px;border-radius:100px;padding:8px 14px;margin-top:12px}
 .tripend-rew .ic{width:18px;height:18px}
 @media (max-width:360px){.mapgrid{grid-template-columns:1fr}}
+
+/* real map */
+.maplegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 2px 0;font-size:12px;color:var(--ink-soft);font-weight:600}
+.maplegend span{display:inline-flex;align-items:center;gap:5px}
+.mld{width:12px;height:12px;border-radius:4px;display:inline-block;border:1px solid #D9C9AC}
+.mld-q{background:#FF5A1F;border-color:#B93A0D}
+.mld-s{background:#FFD25E;border-color:#E0A21A}
+.mld-w{background:#fff}
+.mapcard{background:#CFEBF7;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);margin-top:12px}
+.mapcard-h{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px 0;color:#1F4C5E}
+.mapcard-h b{font-size:15px}
+.mapcard-h small{font-size:11.5px;font-weight:600;opacity:.75}
+.msvg{display:block;width:100%;height:auto;margin-top:4px}
+.msvg .w{fill:#FFFFFF;stroke:#DFD0B4;stroke-width:.7}
+.msvg .s{fill:#FFD25E;stroke:#DFA21A;stroke-width:.7}
+.msvg .q{fill:#FF5A1F;stroke:#B93A0D;stroke-width:.8;cursor:pointer;transition:fill .15s}
+.msvg .q:hover{fill:#FF7A3D}
+.msvg .q.done{fill:#00B39B;stroke:#0A8A77}
+.msvg .qlab{cursor:pointer}
+.msvg .qlab circle{fill:rgba(0,0,0,0)}
+.msvg .qlab text{font-family:inherit;font-weight:800;fill:#241409;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;text-anchor:middle;pointer-events:none;user-select:none}
+.msvg .qlab:hover text{fill:#C23E0C}
+.msvg .qlab.done text{fill:#0A5F52}
+.ms-sp .qlab text{stroke-width:2.2px}
