@@ -5,6 +5,11 @@
   var ui = { view: 'home', letterSolved: false, letterWrong: null, letterHint: false, word: null, wordDone: false, quiz: null, trip: null, course: null, lesson: null };
   var bootNotes = [];
 
+  var TRACE_WORDS = [
+    { es: 'hola', ru: 'привет' }, { es: 'gato', ru: 'кот' }, { es: 'sol', ru: 'солнце' }, { es: 'mar', ru: 'море' },
+    { es: 'pan', ru: 'хлеб' }, { es: 'flor', ru: 'цветок' }, { es: 'luna', ru: 'луна' }, { es: 'agua', ru: 'вода' },
+    { es: 'café', ru: 'кофе' }, { es: 'playa', ru: 'пляж' }, { es: 'leche', ru: 'молоко' }, { es: 'queso', ru: 'сыр' }
+  ];
   var ALL_WORDS = [];
   THEMES.forEach(function(t){ t.words.forEach(function(w){ ALL_WORDS.push({ es: w[0], ru: w[1], theme: t.name }); }); });
 
@@ -139,6 +144,20 @@
     html += '<button class="mapbtn" data-act="go" data-view="reading">' +
       '<span class="mapbtn-ic">📖</span>' +
       '<span class="mapbtn-tx"><b>Весёлое чтение</b><small>буквы по одной: звук, микрофон, анимация, прописи · ' + rdDone + ' из ' + READING_LETTERS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    var dictKnown = ALL_WORDS.length ? dictAll().filter(function(w){ return S.known[w.key]; }).length : 0;
+    html += '<button class="mapbtn" data-act="go" data-view="dict">' +
+      '<span class="mapbtn-ic">📚</span>' +
+      '<span class="mapbtn-tx"><b>Мои слова</b><small>словарь выученных слов с поиском и озвучкой · ' + dictKnown + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    var misCnt = Object.keys(S.mistakes || {}).length;
+    html += '<button class="mapbtn" data-act="go" data-view="mistakes">' +
+      '<span class="mapbtn-ic">🎯</span>' +
+      '<span class="mapbtn-tx"><b>Ошибки дня</b><small>тренажёр из слов, где ты спотыкалась' + (misCnt ? ' · ' + misCnt : '') + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="trace">' +
+      '<span class="mapbtn-ic">✍️</span>' +
+      '<span class="mapbtn-tx"><b>Прописи слов</b><small>обводи слова пальцем по контуру · ' + Object.keys(S.trace || {}).length + ' из ' + TRACE_WORDS.length + '</small></span>' +
       icon('chevron-right') + '</button>';
     html += '<button class="mapbtn statsbtn" data-act="go" data-view="stats">' +
       '<span class="mapbtn-ic">' + icon('trophy') + '</span>' +
@@ -849,10 +868,14 @@
     else if (ui.view === 'reading') html = renderReading();
     else if (ui.view === 'reading-letter') html = renderReadingLetter();
     else if (ui.view === 'reading-syllables') html = renderReadingSyllables();
+    else if (ui.view === 'dict') html = renderDict();
+    else if (ui.view === 'mistakes') html = renderMistakes();
+    else if (ui.view === 'trace') html = renderTrace();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
     if (ui.view === 'reading-letter' && ui.rd && ui.rd.step === 3) rdInitCanvas();
+    if (ui.view === 'trace') trInitCanvas();
 
     var tabs = document.getElementById('tabs');
     var activeTab = ui.view === 'quiz' ? 'home' : ui.view;
@@ -869,6 +892,9 @@
     if (view === 'pet') view = 'shop';
     if (view === 'map') ui.trip = null;
     if (view === 'reading') ui.rd = null;
+    if (view === 'dict') ui.dictQ = '';
+    if (view === 'mistakes') ui.mis = null;
+    if (view === 'trace') { ui.trace = 0; ui.traceStrokes = 0; }
     ui.view = view;
     render();
   }
@@ -1062,6 +1088,156 @@
     return html;
   }
 
+
+  // ---------- Словарь, ошибки, прописи ----------
+  function dictAll(){
+    var seen = {}, out = [];
+    function add(es, ru){ var k = es + '|' + ru; if (seen[k]) return; seen[k] = 1; out.push({ es: es, ru: ru, key: k }); }
+    ALL_WORDS.forEach(function(w){ add(w.es, w.ru); });
+    COURSES.forEach(function(c){ c.words.forEach(function(w){ add(w[0], w[1]); }); });
+    return out;
+  }
+
+  function renderDict(){
+    var all = dictAll();
+    var known = all.filter(function(w){ return S.known[w.key]; });
+    var q = (ui.dictQ || '').toLowerCase();
+    var list = (ui.dictTab === 'all' ? all : known);
+    if (q) list = all.filter(function(w){ return w.es.toLowerCase().indexOf(q) >= 0 || w.ru.toLowerCase().indexOf(q) >= 0; });
+    var html = pagebar('📚 Мои слова', 'home');
+    html += '<div class="dict-tabs"><button class="dict-tab' + (ui.dictTab === 'all' ? '' : ' on') + '" data-act="dict-tab" data-t="known">Знаю · ' + known.length + '</button>' +
+      '<button class="dict-tab' + (ui.dictTab === 'all' ? ' on' : '') + '" data-act="dict-tab" data-t="all">Все слова · ' + all.length + '</button></div>';
+    html += '<input id="dict-q" class="dict-q" type="search" placeholder="Найти слово..." value="' + rdEsc(ui.dictQ || '') + '">';
+    if (!list.length) {
+      html += '<div class="rd-note">' + (known.length ? 'Ничего не нашлось — попробуй другое слово.' : 'Тут появятся слова, которые ты выучишь в уроках и играх.') + '</div>';
+    } else {
+      html += '<div id="dict-list"><div class="dict-list">';
+      list.forEach(function(w){
+        html += '<div class="dict-row">' +
+          '<button class="dict-play" data-act="speak" data-text="' + rdEsc(w.es) + '">' + icon('volume-2') + '</button>' +
+          '<div class="dict-tx"><b>' + rdEsc(w.es) + '</b><small>' + rdEsc(w.ru) + '</small></div>' +
+          (S.mistakes[w.key] ? '<span class="dict-flag">повтор</span>' : (S.known[w.key] ? '<span class="dict-ok">' + icon('check') + '</span>' : '')) +
+          '</div>';
+      });
+      html += '</div>';
+    }
+    return html;
+  }
+
+
+  function renderDictInput(){
+    var app = document.getElementById('app');
+    if (!app || ui.view !== 'dict') return;
+    var q = (ui.dictQ || '').toLowerCase();
+    var all = dictAll();
+    var list = q ? all.filter(function(w){ return w.es.toLowerCase().indexOf(q) >= 0 || w.ru.toLowerCase().indexOf(q) >= 0; }) : (ui.dictTab === 'all' ? all : all.filter(function(w){ return S.known[w.key]; }));
+    var box = document.getElementById('dict-list');
+    if (!box) return;
+    var h = '';
+    if (!list.length) h = '<div class="rd-note">Ничего не нашлось — попробуй другое слово.</div>';
+    else { h = '<div class="dict-list">'; list.forEach(function(w){ h += '<div class="dict-row"><button class="dict-play" data-act="speak" data-text="' + rdEsc(w.es) + '">' + icon('volume-2') + '</button><div class="dict-tx"><b>' + rdEsc(w.es) + '</b><small>' + rdEsc(w.ru) + '</small></div>' + (S.mistakes[w.key] ? '<span class="dict-flag">повтор</span>' : (S.known[w.key] ? '<span class="dict-ok">' + icon('check') + '</span>' : '')) + '</div>'; }); h += '</div>'; }
+    box.innerHTML = h;
+  }
+
+  function dictByKey(key){ var all = dictAll(); for (var i = 0; i < all.length; i++) if (all[i].key === key) return all[i]; return null; }
+
+  function startMistakes(){
+    var keys = Object.keys(S.mistakes || {});
+    var words = [];
+    keys.forEach(function(k){ var w = dictByKey(k); if (w) words.push(w); });
+    if (!words.length) { toast('Трудных слов пока нет 👌'); return; }
+    words = shuffle(words).slice(0, 8);
+    var all = dictAll();
+    var items = words.map(function(w){
+      var wrong = shuffle(all.filter(function(x){ return x.key !== w.key && x.ru !== w.ru; })).slice(0, 3);
+      var opts = shuffle([w].concat(wrong));
+      return { w: w, opts: opts, correct: opts.indexOf(w) };
+    });
+    ui.mis = { items: items, idx: 0, chosen: null, wrong: null, done: false, gained: 0 };
+    ui.view = 'mistakes'; render();
+  }
+
+  function renderMistakes(){
+    if (!ui.mis) {
+      var cnt = Object.keys(S.mistakes || {}).length;
+      var html = pagebar('🎯 Ошибки дня', 'home');
+      html += '<div class="rd-note">' + (cnt ? 'Здесь собраны слова, в которых ты спотыкалась. Пройди их — и они исчезнут из списка.' : 'Пока трудных слов нет. Когда ошибёшься в уроке или квизе — слово попадёт сюда, и мы его выучим.') + '</div>';
+      if (cnt) html += '<div class="card rd-card"><div class="rd-big rd-big-sm">' + cnt + '</div><div class="rd-sound">слов ждут повтора</div><button class="btn btn-primary" data-act="mis-start">Тренировать</button></div>';
+      return html;
+    }
+    var m = ui.mis, it = m.items[m.idx];
+    if (!it) { ui.mis = null; return renderMistakes(); }
+    var html2 = pagebar('🎯 Ошибки дня', 'home');
+    html2 += '<div class="rd-steps"><span class="rd-steps-t">' + (m.idx + 1) + ' из ' + m.items.length + '</span><div class="cbar"><i style="width:' + Math.round(m.idx / m.items.length * 100) + '%"></i></div></div>';
+    if (m.done) {
+      html2 += '<div class="card rd-done"><div class="rd-done-emo">🎉</div><b>Тренировка пройдена!</b>' +
+        '<div class="rd-rewards"><span>+' + m.gained + ' флагов</span></div>' +
+        '<p>Повторяй снова, если захочешь — трудные слова останутся в памяти.</p>' +
+        '<button class="btn btn-primary" data-act="go" data-view="home">На главную</button></div>';
+      return html2;
+    }
+    html2 += '<div class="card rd-card"><div class="rd-qtop">Как это по-испански?</div>' +
+      '<div class="rd-qask">' + rdEsc(it.w.ru) + '</div><div class="rd-find">';
+    it.opts.forEach(function(o, i){
+      var cls = 'rd-fopt';
+      if (m.chosen === i) cls += (i === it.correct ? ' good' : ' bad');
+      html2 += '<button class="' + cls + '" data-act="mis-ans" data-i="' + i + '">' + rdEsc(o.es) + '</button>';
+    });
+    html2 += '</div>';
+    if (m.wrong !== null && m.chosen === null) html2 += '<div class="rd-hint">Не то — попробуй ещё!</div>';
+    html2 += '</div>';
+    return html2;
+  }
+
+  function renderTrace(){
+    var list = TRACE_WORDS;
+    if (ui.trace === undefined || ui.trace === null) ui.trace = 0;
+    if (ui.trace >= list.length) ui.trace = list.length - 1;
+    var w = list[ui.trace];
+    var doneCount = 0;
+    list.forEach(function(x){ if (S.trace && S.trace[x]) doneCount += 1; });
+    var html = pagebar('✍️ Прописи слов', 'home');
+    html += '<div class="rd-note">Обведи слово пальцем по контуру. Слово считается пройденным, когда ты его полностью обвела. Пройдено ' + doneCount + ' из ' + list.length + '.</div>';
+    html += '<div class="rd-steps"><span class="rd-steps-t">' + (ui.trace + 1) + ' из ' + list.length + ' · ' + w.es + ' — ' + w.ru + '</span></div>';
+    html += '<div class="card rd-card">' +
+      '<button class="rd-play" data-act="speak" data-text="' + rdEsc(w.es) + '">' + icon('volume-2') + w.es + '</button>' +
+      '<div class="rd-tracewrap tr-wrap" id="tr-wrap"><span class="rd-ghost tr-ghost">' + w.es + '</span><canvas id="tr-canvas"></canvas></div>' +
+      '<div class="rd-tracebtns"><button class="btn btn-ghost half" data-act="trace-clear">Стереть</button>' +
+      '<button class="btn btn-primary half" id="tr-done" data-act="trace-done" disabled>Готово →</button></div>'
+      + (S.trace && S.trace[w.es] ? '<div class="rd-okmsg">Слово уже освоено ✔</div>' : '') +
+      '</div>';
+    html += '<div class="row"><button class="btn btn-ghost half" data-act="trace-prev">← Назад</button>' +
+      '<button class="btn btn-primary half" data-act="trace-next">Дальше →</button></div>';
+    return html;
+  }
+
+  function trInitCanvas(){
+    var wrap = document.getElementById('tr-wrap');
+    var cv = document.getElementById('tr-canvas');
+    if (!wrap || !cv) return;
+    var w = wrap.clientWidth || 300, h = wrap.clientHeight || 200;
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#FF5A1F';
+    var drawing = false, last = null;
+    ui.traceStrokes = 0;
+    function pos(e){ var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function enable(){ var b = document.getElementById('tr-done'); if (b) b.disabled = (ui.traceStrokes || 0) < 60; }
+    cv.onpointerdown = function(e){ e.preventDefault(); drawing = true; last = pos(e); ctx.beginPath(); ctx.arc(last.x, last.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#FF5A1F'; ctx.fill(); ui.traceStrokes++; enable(); try { cv.setPointerCapture(e.pointerId); } catch(err){} };
+    cv.onpointermove = function(e){ if (!drawing) return; e.preventDefault(); var p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; ui.traceStrokes++; enable(); };
+    cv.onpointerup = function(){ drawing = false; last = null; };
+    cv.onpointercancel = function(){ drawing = false; last = null; };
+    enable();
+  }
+
+  function trClear(){
+    var cv = document.getElementById('tr-canvas');
+    if (cv && cv.getContext) { var ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); }
+    ui.traceStrokes = 0;
+    var b = document.getElementById('tr-done'); if (b) b.disabled = true;
+  }
+
   // ---------- actions ----------
   function onAction(act, el){
     if (act === 'tab' || act === 'go') { go(el.dataset.view); return; }
@@ -1094,6 +1270,36 @@
       render(); return;
     }
     if (act === 'rd-syllables') { ui.view = 'reading-syllables'; render(); return; }
+    if (act === 'dict-tab') { ui.dictTab = el.dataset.t; render(); return; }
+    if (act === 'mis-start') { startMistakes(); return; }
+    if (act === 'mis-ans') {
+      var M = ui.mis; if (!M || M.done || M.chosen !== null) return;
+      var mi = parseInt(el.dataset.i, 10);
+      if (mi === M.items[M.idx].correct) {
+        M.chosen = mi; M.gained += 1; addFlags(1); addXp(2);
+        if (S.mistakes[M.items[M.idx].w.key]) delete S.mistakes[M.items[M.idx].w.key];
+        if (!S.known[M.items[M.idx].w.key]) S.known[M.items[M.idx].w.key] = true;
+        save(); render();
+        setTimeout(function(){ if (ui.mis === M && !M.done) { M.idx += 1; M.chosen = null; M.wrong = null; if (M.idx >= M.items.length) { M.done = true; toast('Все трудные слова пройдены! 🎉'); } render(); } }, 600);
+      } else { M.wrong = mi; render(); toast('Не это слово — попробуй ещё'); }
+      return;
+    }
+    if (act === 'trace-prev') { ui.trace = Math.max(0, ui.trace - 1); render(); return; }
+    if (act === 'trace-next') { ui.trace = Math.min(TRACE_WORDS.length - 1, ui.trace + 1); render(); return; }
+    if (act === 'trace-clear') { trClear(); return; }
+    if (act === 'trace-done') {
+      var tw = TRACE_WORDS[ui.trace];
+      if (tw) {
+        var was = !!(S.trace && S.trace[tw.es]);
+        S.trace[tw.es] = true;
+        if (!was) { addFlags(2); addXp(5); toast('Слово «' + tw.es + '» обведено! +2 флага'); }
+        save();
+      }
+      if (ui.trace + 1 < TRACE_WORDS.length) { ui.trace += 1; render(); }
+      else render();
+      return;
+    }
+
     if (act === 'rd-row') {
       var ri = parseInt(el.dataset.i, 10);
       var r = rdState(); if (!r.rows) r.rows = {};
@@ -1404,6 +1610,10 @@
     }
   }
 
+  document.addEventListener('input', function(e){
+    if (e.target && e.target.id === 'dict-q') { ui.dictQ = e.target.value; renderDictInput(); }
+  });
+
   document.addEventListener('click', function(e){
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) return;
@@ -1422,6 +1632,7 @@
     if (S.course === undefined) S.course = null;
     if (!S.reading) S.reading = { done: {} };
     if (!S.reading.done) S.reading.done = {};
+    if (!S.trace) S.trace = {};
     ensureDay();
     render();
     if (bootNotes.length) setTimeout(function(){ toast(bootNotes.join(' · ')); }, 500);
