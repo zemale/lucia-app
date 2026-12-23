@@ -93,17 +93,30 @@ var PETS = [
   { id: 'llama', icon: 'llama', name: 'Лама', sub: 'Анды', price: 15, fav: 'maiz', desc: 'Терпеливая и пушистая.', support: 'Спасает стрик, если пропустишь день' },
   { id: 'tortuga', icon: 'tortuga', name: 'Черепаха', sub: 'Галапагосы', price: 18, fav: 'zanahoria', desc: 'Медленная, но мудрая.', support: '+1 флаг за каждые 3 выученных слова' },
   { id: 'pinguino', icon: 'pinguino', name: 'Пингвин Магеллана', sub: 'Чили', price: 22, fav: 'pescado', desc: 'Обожает плавать в холодной воде.', support: '+20% опыта за квиз' },
-  { id: 'jaguar', icon: 'jaguar', name: 'Ягуар', sub: 'Амазония', price: 30, fav: 'pescado', desc: 'Сильный и быстрый.', support: 'Подсказка в квизе и в буквах' }
+  { id: 'jaguar', icon: 'jaguar', name: 'Ягуар', sub: 'Амазония', price: 30, fav: 'pescado', desc: 'Сильный и быстрый.', support: 'Подсказка в квизе и в буквах' },
+  { id: 'tucan', icon: 'tucan', name: 'Тукан', sub: 'Сельва', price: 35, fav: 'banana', desc: 'Огромный яркий клюв и громкий голос.', support: '+1 флаг за каждый квиз' },
+  { id: 'flamenco', icon: 'flamenco', name: 'Фламинго', sub: 'Анды', price: 38, fav: 'camaron', desc: 'Розовый, стоит на одной ноге и любит танцевать.', support: '+2 опыта за каждую букву' },
+  { id: 'capibara', icon: 'capibara', name: 'Капибара', sub: 'Амазония', price: 42, fav: 'maiz', desc: 'Самая спокойная и дружелюбная грызунья.', support: '+1 флаг за каждую покормку' },
+  { id: 'colibri', icon: 'colibri', name: 'Колибри', sub: 'Мексика', price: 48, fav: 'miel', desc: 'Крошечная, а крылья машут 80 раз в секунду.', support: '+1 флаг за каждые 2 буквы' },
+  { id: 'condor', icon: 'condor', name: 'Кондор', sub: 'Анды', price: 60, fav: 'carne', desc: 'Летает высоко и охраняет твой стрик.', support: 'Стрик держится, даже если пропустишь 2 дня' }
 ];
 
 var FOODS = [
   { id: 'maiz', icon: 'maiz', es: 'maíz', ru: 'кукуруза', price: 1, fill: 25 },
-  { id: 'pipas', icon: 'sunflower', es: 'pipas', ru: 'семечки', price: 1, fill: 20 },
-  { id: 'zanahoria', icon: 'carrot', es: 'zanahoria', ru: 'морковка', price: 1, fill: 20 },
+  { id: 'pipas', icon: 'pipas', es: 'pipas', ru: 'семечки', price: 1, fill: 20 },
+  { id: 'zanahoria', icon: 'zanahoria', es: 'zanahoria', ru: 'морковка', price: 1, fill: 20 },
   { id: 'sandia', icon: 'sandia', es: 'sandía', ru: 'арбуз', price: 2, fill: 35 },
   { id: 'aguacate', icon: 'aguacate', es: 'aguacate', ru: 'авокадо', price: 2, fill: 30 },
-  { id: 'cacahuete', icon: 'nut', es: 'cacahuete', ru: 'арахис', price: 2, fill: 25 },
-  { id: 'pescado', icon: 'fish', es: 'pescado', ru: 'рыбка', price: 3, fill: 40 },
-  { id: 'alpiste', icon: 'wheat', es: 'alpiste', ru: 'зерно для птиц', price: 2, fill: 25 },
-  { id: 'miel', icon: 'miel', es: 'miel', ru: 'мёд', price: 3, fill: 35 }
+  { id: 'cacahuete', icon: 'cacahuete', es: 'cacahuete', ru: 'арахис', price: 2, fill: 25 },
+  { id: 'pescado', icon: 'pescado', es: 'pescado', ru: 'рыбка', price: 3, fill: 40 },
+  { id: 'alpiste', icon: 'alpiste', es: 'alpiste', ru: 'зерно для птиц', price: 2, fill: 25 },
+  { id: 'miel', icon: 'miel', es: 'miel', ru: 'мёд', price: 3, fill: 35 },
+  { id: 'banana', icon: 'banana', es: 'plátano', ru: 'банан', price: 1, fill: 25 },
+  { id: 'mango', icon: 'mango', es: 'mango', ru: 'манго', price: 2, fill: 30 },
+  { id: 'papaya', icon: 'papaya', es: 'papaya', ru: 'папайя', price: 2, fill: 30 },
+  { id: 'tomate', icon: 'tomate', es: 'tomate', ru: 'помидор', price: 1, fill: 20 },
+  { id: 'queso', icon: 'queso', es: 'queso', ru: 'сыр', price: 2, fill: 30 },
+  { id: 'galleta', icon: 'galleta', es: 'galleta', ru: 'печенье', price: 2, fill: 25 },
+  { id: 'camaron', icon: 'camaron', es: 'camarón', ru: 'креветка', price: 3, fill: 35 },
+  { id: 'carne', icon: 'carne', es: 'carne', ru: 'мясо', price: 4, fill: 45 }
 ];

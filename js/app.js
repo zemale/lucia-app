@@ -41,6 +41,7 @@
       var d = daysBetween(S.last, t);
       if (d === 1) S.streak += 1;
       else if (hasPet('llama') && petOk('llama')) bootNotes.push('Лама спасла твой стрик');
+      else if (d === 2 && hasPet('condor') && petOk('condor')) bootNotes.push('Кондор сохранил стрик');
       else S.streak = 1;
     } else S.streak = 1;
     S.last = t;
@@ -448,9 +449,11 @@
       if (ui.letterSolved) return;
       var t = currentLetter(), v = el.dataset.v;
       if (v === t.answer) {
-        ui.letterSolved = true; S.letters += 1; addFlags(1); addXp(10);
-        save(); render();
-        toast('+1 флаг');
+        ui.letterSolved = true; S.letters += 1; addFlags(1);
+        addXp(10 + (hasPet('flamenco') && petOk('flamenco') ? 2 : 0));
+        if (hasPet('colibri') && petOk('colibri') && S.letters % 2 === 0) { addFlags(1); toast('+2 флага: колибри помогла'); }
+        else { save(); render(); toast('+1 флаг'); }
+        if (hasPet('colibri') && petOk('colibri') && S.letters % 2 === 0) { save(); render(); }
       } else {
         ui.letterWrong = v; render();
         toast('Не эта буква — попробуй ещё');
@@ -544,6 +547,7 @@
         q3.finished = true;
         if (q3.score > S.quizBest) S.quizBest = q3.score;
         if (q3.score === 5) { addFlags(3); q3.gained += 3; }
+        if (hasPet('tucan') && petOk('tucan')) { addFlags(1); q3.gained += 1; }
         save(); render();
       } else { q3.idx += 1; q3.chosen = null; q3.removed = null; render(); }
       return;
@@ -577,6 +581,7 @@
       S.food[fdef.id] -= 1;
       pet.hunger = Math.min(100, pet.hunger + fdef.fill);
       pet.day = todayStr();
+      if (hasPet('capibara') && petOk('capibara')) addFlags(1);
       save(); toast(petDef(idPet).name + ': +' + fdef.fill + ' сытости'); render();
       return;
     }
