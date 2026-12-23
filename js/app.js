@@ -2,7 +2,7 @@
 (function(){
   var KEY = 'lucia_es_game_v1';
   var S = null;
-  var ui = { view: 'home', letterSolved: false, letterWrong: null, letterHint: false, word: null, wordDone: false, quiz: null };
+  var ui = { view: 'home', letterSolved: false, letterWrong: null, letterHint: false, word: null, wordDone: false, quiz: null, trip: null };
   var bootNotes = [];
 
   var ALL_WORDS = [];
@@ -16,7 +16,7 @@
   }
   function load(){ try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return s; } catch(e){} return null; }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
-  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0 }; }
+  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {} }; }
 
   function petDef(id){ for (var i = 0; i < PETS.length; i++) if (PETS[i].id === id) return PETS[i]; return null; }
   function foodDef(id){ for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === id) return FOODS[i]; return null; }
@@ -121,6 +121,13 @@
         '<span class="gsub">питомцы и корм за флаги</span></button>' +
       '</div>';
 
+    var doneCount = 0;
+    Object.keys(TRIPS).forEach(function(k){ if (S.trips && S.trips[k]) doneCount += 1; });
+    html += '<button class="mapbtn" data-act="go" data-view="map">' +
+      '<span class="mapbtn-ic">' + icon('map-pinned') + '</span>' +
+      '<span class="mapbtn-tx"><b>Карта испанского мира</b><small>проживи один день в стране · пройдено ' + doneCount + ' из ' + Object.keys(TRIPS).length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+
     html += '<div class="section-title">Твой уголок</div>';
     if (petCount) {
       var homeIcons = Object.keys(S.pets).map(function(pid){ return '<span class="homepet">' + cicon(petDef(pid).icon) + '</span>'; }).join('');
@@ -136,6 +143,84 @@
       '<div class="stat"><b>' + S.words + '</b><span>слов</span></div>' +
       '<div class="stat"><b>' + S.flags + '</b><span>флагов</span></div></div>';
 
+    return html;
+  }
+
+  // ---------- map ----------
+  function tripDef(id){ return TRIPS[id] || null; }
+
+  function renderMap(){
+    var ids = Object.keys(TRIPS);
+    var done = 0;
+    ids.forEach(function(id){ if (S.trips && S.trips[id]) done += 1; });
+    var html = pagebar('Карта испанского мира', 'home');
+    html += '<div class="mapintro"><span class="mapintro-ic">' + icon('map') + '</span>' +
+      '<div><b>Выбери страну</b><small>Нажми — и проживи один день там: узнаешь слова, еду и обычаи. Пройдено: ' + done + ' / ' + ids.length + '</small></div></div>';
+    html += '<div class="mapgrid">';
+    ids.forEach(function(id){
+      var tr = TRIPS[id], c = null;
+      for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i].id === id) c = COUNTRIES[i];
+      var isDone = !!(S.trips && S.trips[id]);
+      html += '<button class="mcountry' + (isDone ? ' done' : '') + '" data-act="trip-open" data-id="' + id + '">' +
+        '<span class="mflag">' + tr.flag + '</span>' +
+        '<span class="mname">' + (c ? c.name : id) + '</span>' +
+        '<span class="mcap">' + (c ? c.capital : '') + '</span>' +
+        (isDone ? '<span class="mdone">' + icon('check') + ' пройдено</span>' : '<span class="mgo">один день →</span>') +
+        '</button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderTrip(){
+    var t = ui.trip;
+    if (!t) return renderMap();
+    var tr = TRIPS[t.id];
+    var c = null;
+    for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i].id === t.id) c = COUNTRIES[i];
+    var total = tr.steps.length;
+    var name = c ? c.name : t.id;
+    var html = pagebar('Один день: ' + name, 'map');
+
+    if (t.finished) {
+      var earned = 3 + (S.trips && S.trips[t.id] ? 0 : 0);
+      html += '<div class="card tripend">' +
+        '<div class="tripend-flag">' + tr.flag + '</div>' +
+        '<div class="tripend-title">¡Un día perfecto!</div>' +
+        '<p>Ты прожила один день в стране «' + name + '». Теперь ты знаешь её слова, еду и обычаи.</p>' +
+        '<div class="tripend-rew">' + icon('flag-es') + '<b>+3 флага</b> · +10 опыта</div>' +
+        '<button class="btn btn-primary" data-act="go" data-view="map">На карту</button></div>';
+      return html;
+    }
+
+    var st = tr.steps[t.idx];
+    html += '<div class="tripprog"><span>Шаг ' + (t.idx + 1) + ' из ' + total + '</span>' +
+      '<div class="tripprog-bar"><i style="width:' + Math.round((t.idx) / total * 100) + '%"></i></div>' +
+      '<span class="tripprog-time">' + st.time + '</span></div>';
+
+    html += '<div class="card tripcard">' +
+      '<div class="tripflag">' + tr.flag + ' <span>' + st.title + '</span></div>' +
+      '<p class="tripstory">' + st.story + '</p>' +
+      '<div class="tripexp"><div class="tripexp-es">' + st.es + '</div><div class="tripexp-ru">' + st.ru + '</div>' +
+        '<button class="speak" data-act="speak" data-text="' + st.es.replace(/"/g, '&quot;') + '">' + icon('volume-2') + '<span>Послушать</span></button></div>' +
+      '<div class="tripfact"><span class="tripfact-ic">' + icon('sparkles') + '</span><div>' + st.fact + '</div></div>' +
+      '</div>';
+
+    html += '<div class="card tripq"><div class="tripq-q">' + st.q + '</div><div class="opts">';
+    st.opts.forEach(function(o, i){
+      var cls = 'opt';
+      if (t.chosen !== null && t.chosen !== undefined) {
+        if (i === st.a) cls += ' correct';
+        else if (i === t.chosen) cls += ' wrong';
+        else cls += ' disabled';
+      } else if (t.wrong === i) { cls += ' wrong'; }
+      html += '<button class="' + cls + '" data-act="trip-answer" data-i="' + i + '">' + o + '</button>';
+    });
+    html += '</div>';
+    if (t.chosen !== null && t.chosen !== undefined) {
+      html += '<button class="btn btn-primary" data-act="trip-next">' + (t.idx + 1 >= total ? 'Завершить день' : 'Дальше →') + '</button>';
+    }
+    html += '</div>';
     return html;
   }
 
@@ -420,6 +505,8 @@
     else if (ui.view === 'words') html = renderWords();
     else if (ui.view === 'quiz') html = renderQuiz();
     else if (ui.view === 'shop' || ui.view === 'pet') html = renderShop();
+    else if (ui.view === 'map') html = renderMap();
+    else if (ui.view === 'trip') html = renderTrip();
     else html = renderHome();
     app.innerHTML = html;
 
@@ -436,6 +523,7 @@
     if (view === 'letters') { ui.letterSolved = false; ui.letterWrong = null; ui.letterHint = false; }
     if (view === 'words') { ui.word = null; }
     if (view === 'pet') view = 'shop';
+    if (view === 'map') ui.trip = null;
     ui.view = view;
     render();
   }
@@ -584,6 +672,39 @@
       if (hasPet('capibara') && petOk('capibara')) addFlags(1);
       save(); toast(petDef(idPet).name + ': +' + fdef.fill + ' сытости'); render();
       return;
+    }
+
+    if (act === 'trip-open') {
+      var tid = el.dataset.id;
+      if (!TRIPS[tid]) return;
+      ui.trip = { id: tid, idx: 0, chosen: null, wrong: null, finished: false };
+      ui.view = 'trip'; render(); return;
+    }
+    if (act === 'trip-answer') {
+      var tt = ui.trip; if (!tt || tt.chosen !== null && tt.chosen !== undefined) return;
+      var tst = TRIPS[tt.id].steps[tt.idx];
+      var ai = parseInt(el.dataset.i, 10);
+      if (ai === tst.a) {
+        tt.chosen = ai; tt.wrong = null;
+        addFlags(1); addXp(5); save(); render();
+        toast('+1 флаг');
+      } else {
+        tt.wrong = ai; render();
+        toast('Не эта — попробуй ещё');
+      }
+      return;
+    }
+    if (act === 'trip-next') {
+      var t2 = ui.trip; if (!t2) return;
+      var total2 = TRIPS[t2.id].steps.length;
+      if (t2.idx + 1 >= total2) {
+        t2.finished = true;
+        if (!S.trips) S.trips = {};
+        if (!S.trips[t2.id]) { S.trips[t2.id] = true; addFlags(3); addXp(10); }
+        save(); render(); return;
+      }
+      t2.idx += 1; t2.chosen = null; t2.wrong = null;
+      render(); return;
     }
   }
 
