@@ -135,6 +135,11 @@
       '<span class="mapbtn-ic">' + icon('graduation-cap') + '</span>' +
       '<span class="mapbtn-tx"><b>Курсы испанского</b><small>' + (activeC ? activeC.emoji + ' ' + activeC.name + ' · урок ' + Math.min(cdone + 1, activeC.kinds.length) + ' из ' + activeC.kinds.length : '8 курсов на выбор · дерево уроков') + '</small></span>' +
       icon('chevron-right') + '</button>';
+    var rdDone = (S.reading && S.reading.done) ? Object.keys(S.reading.done).length : 0;
+    html += '<button class="mapbtn" data-act="go" data-view="reading">' +
+      '<span class="mapbtn-ic">📖</span>' +
+      '<span class="mapbtn-tx"><b>Весёлое чтение</b><small>буквы по одной: звук, микрофон, анимация, прописи · ' + rdDone + ' из ' + READING_LETTERS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
     html += '<button class="mapbtn statsbtn" data-act="go" data-view="stats">' +
       '<span class="mapbtn-ic">' + icon('trophy') + '</span>' +
       '<span class="mapbtn-tx"><b>Статистика и дневник</b><small>уроки, слова и победы над трудными словами</small></span>' +
@@ -514,6 +519,11 @@
   function renderCourses(){
     var html = pagebar('Курсы', 'home');
     html += '<div class="mapintro"><span class="mapintro-ic">' + icon('graduation-cap') + '</span><div><b>Выбери курс</b><small>8 курсов · своё дерево уроков · прогресс сохраняется</small></div></div>';
+    var rdDone2 = (S.reading && S.reading.done) ? Object.keys(S.reading.done).length : 0;
+    html += '<div class="card ccard"><div class="ccard-top"><span class="cemoji">📖</span><div class="ccard-tx"><b>Весёлое чтение</b><small>буквы испанского алфавита: звук → микрофон → анимация → прописи → найди букву</small></div></div>' +
+      '<div class="cbar"><i style="width:' + Math.round(rdDone2 / READING_LETTERS.length * 100) + '%"></i></div>' +
+      '<div class="ccard-bot"><span>' + rdDone2 + ' / ' + READING_LETTERS.length + ' букв</span>' +
+      '<button class="cbtn" data-act="go" data-view="reading">' + (rdDone2 >= READING_LETTERS.length ? 'Повторить' : (rdDone2 ? 'Продолжить' : 'Начать')) + '</button></div></div>';
     COURSES.forEach(function(c){
       var done = courseProg(c.id), total = c.kinds.length, active = S.course === c.id;
       html += '<div class="card ccard' + (active ? ' on' : '') + '">' +
@@ -836,9 +846,13 @@
     else if (ui.view === 'courses') html = renderCourses();
     else if (ui.view === 'course') html = renderCourse();
     else if (ui.view === 'lesson') html = renderLesson();
+    else if (ui.view === 'reading') html = renderReading();
+    else if (ui.view === 'reading-letter') html = renderReadingLetter();
+    else if (ui.view === 'reading-syllables') html = renderReadingSyllables();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
+    if (ui.view === 'reading-letter' && ui.rd && ui.rd.step === 3) rdInitCanvas();
 
     var tabs = document.getElementById('tabs');
     var activeTab = ui.view === 'quiz' ? 'home' : ui.view;
@@ -854,14 +868,240 @@
     if (view === 'words') { ui.word = null; }
     if (view === 'pet') view = 'shop';
     if (view === 'map') ui.trip = null;
+    if (view === 'reading') ui.rd = null;
     ui.view = view;
     render();
+  }
+
+
+  // ---------- Весёлое чтение ----------
+  function rdEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function rdState(){ if (!S.reading) S.reading = { done: {} }; if (!S.reading.done) S.reading.done = {}; return S.reading; }
+
+  function renderReading(){
+    var r = rdState();
+    var doneCount = READING_LETTERS.filter(function(l){ return r.done[l.ch]; }).length;
+    var allDone = doneCount >= READING_LETTERS.length;
+    var html = pagebar('📖 Весёлое чтение', 'courses');
+    html += '<div class="rd-note">У каждой буквы свой урок: послушай звук → скажи в микрофон → посмотри анимацию → обведи → найди букву. Пройдено ' + doneCount + ' из ' + READING_LETTERS.length + '.</div>';
+    html += '<div class="rd-grid">';
+    READING_LETTERS.forEach(function(l, i){
+      var done = !!r.done[l.ch];
+      html += '<button class="rd-node' + (done ? ' done' : '') + '" data-act="rd-open" data-i="' + i + '">' +
+        (done ? '<span class="rd-node-ok">' + icon('check') + '</span>' : '') +
+        '<span class="rd-node-ch">' + l.ch + '</span><span class="rd-node-nm">' + l.name + '</span></button>';
+    });
+    html += '</div>';
+    html += '<div class="section-title">Слоги и слова</div>';
+    html += '<div class="rd-syl' + (allDone ? '' : ' lock') + '">' +
+      '<span class="rd-syl-ic">' + (allDone ? '🧩' : '🔒') + '</span>' +
+      '<div class="rd-syl-tx"><b>Слоги и первые слова</b><small>' + (allDone ? 'ma me mi mo mu — слушай и повторяй' : 'откроются, когда пройдёшь все буквы') + '</small></div>' +
+      '<button class="cbtn" data-act="rd-syllables"' + (allDone ? '' : ' disabled') + '>Начать</button></div>';
+    return html;
+  }
+
+  function renderReadingLetter(){
+    var idx = ui.rd ? ui.rd.i : 0;
+    var L = READING_LETTERS[idx];
+    if (!L) return renderReading();
+    var html = pagebar(L.ch + ' · буква', 'reading');
+    var stepName = ['Звук','Голос','Ассоциация','Прописи','Найди букву','Готово'][ui.rd.step] || '';
+    html += '<div class="rd-steps"><span class="rd-steps-t">' + (idx + 1) + ' из ' + READING_LETTERS.length + ' · ' + stepName + '</span><div class="rd-dots">' + [0,1,2,3,4].map(function(i){ return '<i class="' + (i < ui.rd.step ? 'on' : (i === ui.rd.step ? 'now' : '')) + '"></i>'; }).join('') + '</div></div>';
+
+    if (ui.rd.step === 0) {
+      html += '<div class="card rd-card">' +
+        '<div class="rd-big">' + L.ch + '</div>' +
+        '<div class="rd-name">' + L.name + '</div>' +
+        '<div class="rd-sound">' + L.sound + '</div>' +
+        '<button class="rd-play" data-act="speak" data-text="' + rdEsc(L.ch) + '">' + icon('volume-2') + 'Послушать букву</button>' +
+        '<button class="rd-ex" data-act="speak" data-text="' + rdEsc(L.ex) + '">' + icon('volume-2') + '<b>' + L.ex + '</b><span>— ' + L.exRu + '</span></button>' +
+        '<button class="btn btn-primary" data-act="rd-step" data-step="1">Дальше →</button></div>';
+    } else if (ui.rd.step === 1) {
+      html += '<div class="card rd-card">' +
+        '<div class="rd-big rd-big-sm">' + L.ch + '</div>' +
+        '<div class="rd-sound">Скажи букву вслух — «' + L.name + '». Нажми кнопку и повтори.</div>' +
+        '<button class="rd-play" data-act="speak" data-text="' + rdEsc(L.ch) + '">' + icon('volume-2') + 'Послушать ещё раз</button>' +
+        '<button class="rd-mic' + (ui.rd.micState === 'listen' ? ' on' : '') + '" data-act="rd-mic">🎤 ' + (ui.rd.micState === 'listen' ? 'Слушаю...' : 'Сказать в микрофон') + '</button>' +
+        (ui.rd.micState === 'said' ? '<div class="rd-said">Я услышала: <b>' + rdEsc(ui.rd.micText) + '</b> 👏 +1 флаг</div>' : '') +
+        (ui.rd.micState === 'no' ? '<div class="rd-hint">Микрофон не сработал — не беда: скажи вслух и жми «Дальше».</div>' : '') +
+        '<div class="rd-hint">Микрофон спросит разрешение. Не хочешь — просто нажми «Дальше».</div>' +
+        '<button class="btn btn-primary" data-act="rd-step" data-step="2">Дальше →</button></div>';
+    } else if (ui.rd.step === 2) {
+      html += '<div class="card rd-card">' +
+        '<div class="rd-anim k-' + L.key + '"><span>' + L.anim + '</span></div>' +
+        '<div class="rd-big rd-big-sm">' + L.ch + '</div>' +
+        '<div class="rd-assoc">' + L.animTxt + '</div>' +
+        '<div class="rd-sound">' + L.sound + '</div>' +
+        '<button class="rd-play" data-act="speak" data-text="' + rdEsc(L.ch) + '">' + icon('volume-2') + 'Послушать</button>' +
+        '<button class="btn btn-primary" data-act="rd-step" data-step="3">Дальше →</button></div>';
+    } else if (ui.rd.step === 3) {
+      html += '<div class="card rd-card">' +
+        '<div class="rd-trace-ttl">Обведи букву «' + L.ch + '» пальцем</div>' +
+        '<div class="rd-tracewrap" id="rd-tracewrap"><span class="rd-ghost">' + L.ch + '</span><canvas id="rd-canvas"></canvas></div>' +
+        '<div class="rd-tracebtns"><button class="btn btn-ghost half" data-act="rd-step" data-step="3">Стереть</button>' +
+        '<button class="btn btn-primary half" id="rd-trace-done" data-act="rd-step" data-step="4" disabled>Готово →</button></div>' +
+        '<div class="rd-hint">Проведи по контуру буквы — как в прописях.</div></div>';
+    } else if (ui.rd.step === 4) {
+      var opts = ui.rd.find || [];
+      html += '<div class="card rd-card">' +
+        '<div class="rd-qtop">Найди букву</div>' +
+        '<div class="rd-qask">Где буква «' + L.ch + '»?</div>' +
+        '<div class="rd-find">' + opts.map(function(ch){
+          var cls = 'rd-fopt';
+          if (ui.rd.findPicked === ch) cls += ch === L.ch ? ' good' : ' bad';
+          return '<button class="' + cls + '" data-act="rd-find" data-ch="' + rdEsc(ch) + '">' + ch + '</button>';
+        }).join('') + '</div>' +
+        (ui.rd.findPicked && ui.rd.findPicked !== L.ch ? '<div class="rd-hint">Это не «' + L.ch + '» — попробуй ещё!</div>' : '') +
+        '</div>';
+    } else {
+      html += '<div class="card rd-done">' +
+        '<div class="rd-done-emo">' + L.anim + '</div>' +
+        '<b>' + L.ch + ' — пройдена!</b>' +
+        '<div class="rd-rewards"><span>+' + (ui.rd.earned || 2) + ' флага</span><span>+6 опыта</span></div>' +
+        '<p>Ты услышала, сказала, обвела и нашла букву «' + L.ch + '» (' + L.name + ').</p>' +
+        (idx + 1 < READING_LETTERS.length ? '<button class="btn btn-primary" data-act="rd-next">Следующая буква: ' + READING_LETTERS[idx + 1].ch + ' →</button>' : '') +
+        '<button class="btn btn-ghost" data-act="rd-open" data-i="' + idx + '">Повторить букву</button>' +
+        '<button class="btn btn-ghost" data-act="go" data-view="reading">К списку букв</button></div>';
+    }
+    return html;
+  }
+
+  function rdInitCanvas(){
+    var wrap = document.getElementById('rd-tracewrap');
+    var cv = document.getElementById('rd-canvas');
+    if (!wrap || !cv) return;
+    var w = wrap.clientWidth || 300, h = wrap.clientHeight || 230;
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#FF5A1F';
+    var drawing = false, last = null;
+    function pos(e){ var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function enable(){
+      var b = document.getElementById('rd-trace-done');
+      if (b) b.disabled = (ui.rd.strokes || 0) < 25;
+    }
+    cv.onpointerdown = function(e){
+      e.preventDefault(); drawing = true; last = pos(e);
+      ctx.beginPath(); ctx.arc(last.x, last.y, 8, 0, Math.PI * 2); ctx.fillStyle = '#FF5A1F'; ctx.fill();
+      ui.rd.strokes = (ui.rd.strokes || 0) + 1; enable();
+      try { cv.setPointerCapture(e.pointerId); } catch(err){}
+    };
+    cv.onpointermove = function(e){
+      if (!drawing) return; e.preventDefault(); var p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p; ui.rd.strokes = (ui.rd.strokes || 0) + 1; enable();
+    };
+    cv.onpointerup = function(){ drawing = false; last = null; };
+    cv.onpointercancel = function(){ drawing = false; last = null; };
+    enable();
+  }
+
+  function rdBuildFind(idx){
+    var L = READING_LETTERS[idx];
+    var pool = READING_LETTERS.filter(function(x){ return x.ch !== L.ch; });
+    var opts = shuffle(pool.slice()).slice(0, 3);
+    opts.push(L);
+    ui.rd.find = shuffle(opts).map(function(x){ return x.ch; });
+    ui.rd.findPicked = null;
+  }
+
+  function rdMic(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { ui.rd.micState = 'no'; render(); toast('Микрофон тут не поддерживается — скажи вслух'); return; }
+    try {
+      var rec = new SR();
+      rec.lang = 'es-ES'; rec.interimResults = false; rec.maxAlternatives = 1;
+      ui.rd.micState = 'listen'; render();
+      rec.onresult = function(e){
+        var txt = '';
+        try { txt = (e.results[0][0].transcript || '').trim(); } catch(err){}
+        ui.rd.micText = txt; ui.rd.micState = 'said';
+        if (!ui.rd.micBonus) { ui.rd.micBonus = true; addFlags(1); }
+        save(); render();
+      };
+      rec.onerror = function(){ ui.rd.micState = 'no'; render(); };
+      rec.onend = function(){ if (ui.rd && ui.rd.micState === 'listen') { ui.rd.micState = 'no'; render(); } };
+      rec.start();
+    } catch(e){ ui.rd.micState = 'no'; render(); }
+  }
+
+  function rdComplete(L, idx){
+    var r = rdState();
+    var first = !r.done[L.ch];
+    r.done[L.ch] = true;
+    if (first) {
+      addFlags(2); addXp(6); S.letters = (S.letters || 0) + 1;
+      diaryAdd({ date: todayStr(), text: 'Весёлое чтение: прошла букву «' + L.ch + '» (' + L.name + ')', known: Object.keys(S.known).length });
+    }
+    ui.rd.earned = first ? 2 : 0;
+    save();
+    ui.rd.step = 5;
+    render();
+    toast(first ? 'Буква «' + L.ch + '» пройдена! +2 флага' : 'Повтор засчитан 👌');
+  }
+
+  function renderReadingSyllables(){
+    var r = rdState();
+    if (!r.rows) r.rows = {};
+    var html = pagebar('Слоги и слова', 'reading');
+    html += '<div class="rd-note">Слушай слог, повторяй вслух и нажимай на строчку — она станет зелёной.</div>';
+    html += '<div class="rd-rows">';
+    READING_SYLLABLES.forEach(function(s, i){
+      html += '<button class="rd-row" data-act="rd-row" data-i="' + i + '" style="' + (r.rows[i] ? 'background:#D2F7EE' : '') + '">' +
+        icon('volume-2') + '<b>' + s.row + '</b><small>' + s.title + '</small></button>';
+    });
+    html += '</div>';
+    html += '<div class="section-title">Первые слова</div><div class="rd-rows">';
+    READING_WORDS.forEach(function(w){
+      html += '<button class="rd-row" data-act="speak" data-text="' + rdEsc(w[0]) + '" style="background:#FFF2BD">' +
+        icon('volume-2') + '<b>' + w[0] + '</b><small>' + w[1] + '</small></button>';
+    });
+    html += '</div>';
+    return html;
   }
 
   // ---------- actions ----------
   function onAction(act, el){
     if (act === 'tab' || act === 'go') { go(el.dataset.view); return; }
     if (act === 'speak') { speak(el.dataset.text); return; }
+    if (act === 'rd-open') {
+      ui.rd = { i: parseInt(el.dataset.i, 10) || 0, step: 0, micState: 'idle', micText: '', find: null, findPicked: null, strokes: 0, earned: 0 };
+      ui.view = 'reading-letter'; render(); return;
+    }
+    if (act === 'rd-step') {
+      if (!ui.rd) return;
+      var st = parseInt(el.dataset.step, 10);
+      if (st === 3) { ui.rd.strokes = 0; }
+      if (st === 4) rdBuildFind(ui.rd.i);
+      ui.rd.step = st; render(); return;
+    }
+    if (act === 'rd-mic') { if (!ui.rd) return; rdMic(); return; }
+    if (act === 'rd-find') {
+      if (!ui.rd) return;
+      var ch = el.dataset.ch;
+      var LL = READING_LETTERS[ui.rd.i];
+      if (ch === LL.ch) { rdComplete(LL, ui.rd.i); }
+      else { ui.rd.findPicked = ch; render(); toast('Не эта буква — попробуй ещё'); }
+      return;
+    }
+    if (act === 'rd-next') {
+      if (!ui.rd) return;
+      var ni = ui.rd.i + 1;
+      if (ni >= READING_LETTERS.length) { ui.view = 'reading'; ui.rd = null; render(); return; }
+      ui.rd = { i: ni, step: 0, micState: 'idle', micText: '', find: null, findPicked: null, strokes: 0, earned: 0 };
+      render(); return;
+    }
+    if (act === 'rd-syllables') { ui.view = 'reading-syllables'; render(); return; }
+    if (act === 'rd-row') {
+      var ri = parseInt(el.dataset.i, 10);
+      var r = rdState(); if (!r.rows) r.rows = {};
+      r.rows[ri] = true; save();
+      speak(READING_SYLLABLES[ri].row);
+      render(); return;
+    }
+
     if (act === 'course-open') {
       var cid = el.dataset.id;
       if (!courseById(cid)) return;
@@ -1180,6 +1420,8 @@
     if (!S.mistakes) S.mistakes = {};
     if (!S.diary) S.diary = [];
     if (S.course === undefined) S.course = null;
+    if (!S.reading) S.reading = { done: {} };
+    if (!S.reading.done) S.reading.done = {};
     ensureDay();
     render();
     if (bootNotes.length) setTimeout(function(){ toast(bootNotes.join(' · ')); }, 500);
