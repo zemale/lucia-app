@@ -121,8 +121,14 @@
       '</div>';
 
     html += '<div class="section-title">Твой уголок</div>';
-    html += '<button class="widebtn" data-act="go" data-view="pet">' + icon('paw-print') +
-      '<span>' + (petCount ? 'Питомцы: ' + petCount : 'Питомцев пока нет') + '</span>' + icon('chevron-right') + '</button>';
+    if (petCount) {
+      var homeIcons = Object.keys(S.pets).map(function(pid){ return '<span class="homepet">' + cicon(petDef(pid).icon) + '</span>'; }).join('');
+      html += '<button class="widebtn" data-act="go" data-view="shop"><span class="homepets">' + homeIcons + '</span>' +
+        '<span>Питомцы: ' + petCount + ' · лавка и корм</span>' + icon('chevron-right') + '</button>';
+    } else {
+      html += '<button class="widebtn" data-act="go" data-view="shop">' + icon('paw-print') +
+        '<span>Питомцев пока нет — в лавку</span>' + icon('chevron-right') + '</button>';
+    }
 
     html += '<div class="stats">' +
       '<div class="stat"><b>' + S.letters + '</b><span>букв</span></div>' +
@@ -269,33 +275,71 @@
   // ---------- shop ----------
   function renderShop(){
     var html = pagebar('Лавка', 'home');
-    html += '<div class="lead">Флаги копятся за игру. Трать их на питомцев и корм.</div>';
-    html += '<div class="section-title">Питомцы</div><div class="petlist">';
-    PETS.forEach(function(p){
-      var owned = hasPet(p.id);
-      html += '<div class="card petcard' + (owned ? ' owned' : '') + '">' +
-        '<div class="petmed">' + icon(p.icon) + '</div>' +
-        '<div class="petinfo"><div class="petname">' + p.name + '</div>' +
-        '<div class="petsub">' + p.sub + '</div>' +
-        '<div class="petdesc">' + p.desc + '</div>' +
-        '<div class="petsupport">' + icon('sparkles') + '<span>' + p.support + '</span></div></div>' +
-        (owned
-          ? '<button class="buybtn ownedbtn" data-act="go" data-view="pet">Открыть</button>'
-          : '<button class="buybtn" data-act="buy-pet" data-id="' + p.id + '"><span class="flag-es sm"></span>' + p.price + '</button>') +
-        '</div>';
-    });
-    html += '</div>';
+    html += '<div class="lead">Флаги копятся за игру. Трать их на питомцев и корм — всё на одном экране.</div>';
+
+    var ownedIds = Object.keys(S.pets);
+    var feedables = FOODS.filter(function(f){ return (S.food[f.id] || 0) > 0; });
+
+    html += '<div class="section-title">Твои питомцы</div>';
+    if (!ownedIds.length) {
+      html += '<div class="card empty small"><div class="emptyico">' + icon('paw-print') + '</div>' +
+        '<p>Пока никого нет. Выбери зверя ниже — он появится здесь, и его можно будет кормить.</p></div>';
+    } else {
+      html += '<div class="ownlist">';
+      ownedIds.forEach(function(pid){
+        var p = S.pets[pid], def = petDef(pid);
+        html += '<div class="card petcard feedable">' +
+          '<div class="pethead"><div class="petmed">' + cicon(def.icon) + '</div>' +
+          '<div class="petinfo"><div class="petname">' + def.name + '</div>' +
+          '<div class="petsub">' + def.sub + '</div>' +
+          '<div class="petsupport">' + icon('sparkles') + '<span>' + def.support + '</span></div></div></div>' +
+          '<div class="hungerrow"><span>Сытость</span><b>' + p.hunger + '%</b></div>' +
+          '<div class="hunger"><i style="width:' + p.hunger + '%"></i></div>' +
+          '<div class="mood' + (p.hunger > 0 ? '' : ' bad') + '">' + moodText(p.hunger) + '</div>';
+        if (p.hunger >= 100) {
+          html += '<div class="fedok">' + icon('check') + '<span>Сыт — спасибо!</span></div>';
+        } else if (!feedables.length) {
+          html += '<div class="feedhint">Корм закончился — купи ниже.</div>';
+        } else {
+          html += '<div class="feedrow">';
+          feedables.forEach(function(f){
+            html += '<button class="feed" data-act="feed" data-id="' + f.id + '" data-pet="' + pid + '">' +
+              cicon(f.icon) + '<span class="feedname">' + f.ru + '</span><span class="feedqty">' + S.food[f.id] + ' шт.</span></button>';
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
     html += '<div class="section-title">Еда для питомцев</div><div class="foodgrid">';
     FOODS.forEach(function(f){
       var cnt = S.food[f.id] || 0;
       html += '<div class="card foodcard">' +
-        '<div class="foodico">' + icon(f.icon) + '</div>' +
+        '<div class="foodico">' + cicon(f.id) + '</div>' +
         '<div class="foodes">' + f.es + '</div><div class="foodru">' + f.ru + '</div>' +
         '<button class="buybtn small" data-act="buy-food" data-id="' + f.id + '"><span class="flag-es sm"></span>' + f.price + '</button>' +
         (cnt ? '<div class="have">у тебя: ' + cnt + '</div>' : '') +
         '</div>';
     });
     html += '</div>';
+
+    var waiting = PETS.filter(function(p){ return !hasPet(p.id); });
+    if (waiting.length) {
+      html += '<div class="section-title">Кого ещё можно взять</div><div class="petlist">';
+      waiting.forEach(function(p){
+        html += '<div class="card petcard">' +
+          '<div class="petmed">' + cicon(p.icon) + '</div>' +
+          '<div class="petinfo"><div class="petname">' + p.name + '</div>' +
+          '<div class="petsub">' + p.sub + '</div>' +
+          '<div class="petdesc">' + p.desc + '</div>' +
+          '<div class="petsupport">' + icon('sparkles') + '<span>' + p.support + '</span></div></div>' +
+          '<button class="buybtn" data-act="buy-pet" data-id="' + p.id + '"><span class="flag-es sm"></span>' + p.price + '</button>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
     return html;
   }
 
@@ -364,8 +408,7 @@
     { view: 'home', icon: 'house', label: 'Дом' },
     { view: 'letters', icon: 'type', label: 'Буквы' },
     { view: 'words', icon: 'layers', label: 'Слова' },
-    { view: 'shop', icon: 'store', label: 'Лавка' },
-    { view: 'pet', icon: 'paw-print', label: 'Питомец' }
+    { view: 'shop', icon: 'store', label: 'Лавка' }
   ];
 
   function render(){
@@ -375,8 +418,7 @@
     else if (ui.view === 'letters') html = renderLetters();
     else if (ui.view === 'words') html = renderWords();
     else if (ui.view === 'quiz') html = renderQuiz();
-    else if (ui.view === 'shop') html = renderShop();
-    else if (ui.view === 'pet') html = renderPet();
+    else if (ui.view === 'shop' || ui.view === 'pet') html = renderShop();
     else html = renderHome();
     app.innerHTML = html;
 
@@ -392,6 +434,7 @@
   function go(view){
     if (view === 'letters') { ui.letterSolved = false; ui.letterWrong = null; ui.letterHint = false; }
     if (view === 'words') { ui.word = null; }
+    if (view === 'pet') view = 'shop';
     ui.view = view;
     render();
   }
@@ -526,7 +569,7 @@
     }
     if (act === 'pet-select') { S.active = el.dataset.id; save(); render(); return; }
     if (act === 'feed') {
-      var idPet = activePet(), fdef = foodDef(el.dataset.id);
+      var idPet = el.dataset.pet || activePet(), fdef = foodDef(el.dataset.id);
       if (!idPet || !fdef) return;
       var pet = S.pets[idPet];
       if ((S.food[fdef.id] || 0) <= 0) return;
