@@ -578,6 +578,16 @@
       t.review = !!S.mistakes[w.key];
       tasks.push(t);
     });
+    if (kind === 'game' || kind === 'radio' || kind === 'story' || kind === 'talk') {
+      var sc = { scene: true, cid: cid, li: li, kind: kind, done: false, good: 0, flags: 0 };
+      if (kind === 'game') {
+        var place = GAME_PLACES[li % GAME_PLACES.length];
+        sc.placeId = place.id; sc.px = 50; sc.py = 84; sc.doneNpc = {}; sc.npc = null; sc.step = 0; sc.chosen = null; sc.wrong = null;
+      } else {
+        sc.sceneIdx = li % SCENES[kind].length; sc.phase = kind === 'talk' ? 'quiz' : 'read'; sc.qIdx = 0; sc.chosen = null; sc.wrong = null;
+      }
+      ui.lesson = sc; ui.course = cid; ui.view = 'lesson'; render(); return;
+    }
     ui.lesson = { cid: cid, li: li, kind: kind, tasks: tasks, idx: 0, done: false, good: 0, flags: 0 };
     ui.course = cid;
     ui.view = 'lesson';
@@ -587,6 +597,7 @@
   function renderLesson(){
     var L = ui.lesson;
     if (!L) return renderCourses();
+    if (L.scene) return renderSceneLesson();
     var c = courseById(L.cid);
     var k = COURSE_KINDS[L.kind];
     var total = L.tasks.length;
@@ -648,6 +659,127 @@
       html += '<button class="btn btn-primary" data-act="lesson-next">' + (L.idx + 1 >= total ? 'Завершить урок' : 'Дальше →') + '</button>';
     } else if (t.type === 'game' && t.wrong) {
       html += '<div class="lfb no">Не то слово — попробуй ещё</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function finishScene(L){
+    if (L.done) return;
+    L.done = true;
+    var prevDone = courseProg(L.cid);
+    if (L.li >= prevDone) { S.courseDone[L.cid] = L.li + 1; addFlags(2 + L.good); addXp(15 + L.good * 2); }
+    else addXp(5);
+    S.course = L.cid;
+    var c = courseById(L.cid), k = COURSE_KINDS[L.kind];
+    diaryAdd({ date: todayStr(), text: 'Прошла «' + k.name + '» в курсе «' + c.name + '»' + (L.good ? ' — без ошибок почти! +' + L.good : ''), known: Object.keys(S.known).length });
+    save();
+  }
+
+  function renderSceneLesson(){
+    var L = ui.lesson;
+    var c = courseById(L.cid), k = COURSE_KINDS[L.kind];
+    var html = pagebar(c.emoji + ' ' + c.name + ' · ' + k.name, 'course');
+    if (L.done) {
+      html += '<div class="card creward"><div class="big-es">¡Bien!</div>' +
+        '<p><b>' + k.name + '</b> пройдена!</p>' +
+        '<div class="tripend-rew">' + icon('flag-es') + '<b>+' + (2 + L.good) + ' флага</b> · +' + (15 + L.good * 2) + ' опыта</div>' +
+        '<button class="btn btn-primary" data-act="course-open" data-id="' + L.cid + '">К дереву уроков</button>' +
+        '<button class="btn btn-ghost" data-act="go" data-view="courses">Все курсы</button></div>';
+      return html;
+    }
+    if (L.kind === 'game') {
+      var place = null;
+      GAME_PLACES.forEach(function(p){ if (p.id === L.placeId) place = p; });
+      if (!place) place = GAME_PLACES[0];
+      var pid = activePet();
+      var petEm = '🐾';
+      if (pid) { var pd = petDef(pid); if (pd) petEm = cicon(pid); }
+      var petIds = Object.keys(S.pets);
+      if (!petIds.length && GAME_PLACES) petEm = '🧒';
+      html += '<div class="card lcard gcard">';
+      html += '<div class="leyebrow">' + place.emoji + ' ' + place.name + '</div>';
+      if (petIds.length > 1) {
+        html += '<div class="gpetpick">Питомец: ';
+        petIds.forEach(function(id){
+          var d = petDef(id);
+          html += '<button class="gpet' + (pid === id ? ' on' : '') + '" data-act="scene-pet" data-id="' + id + '" title="' + (d ? d.name : id) + '">' + cicon(id) + '</button>';
+        });
+        html += '</div>';
+      }
+      html += '<div class="gfield ' + place.cls + '">';
+      place.decor.forEach(function(d){ html += '<span class="gdecor" style="left:' + d.x + '%;top:' + d.y + '%">' + d.em + '</span>'; });
+      place.npcs.forEach(function(n){
+        var dn = !!L.doneNpc[n.id];
+        var dist = Math.abs(L.px - n.x) + Math.abs(L.py - n.y);
+        html += '<button class="gnpc' + (dn ? ' done' : '') + (dist <= 16 && !dn ? ' near' : '') + '" style="left:' + n.x + '%;top:' + n.y + '%" data-act="scene-talk" data-id="' + n.id + '">' +
+          '<span class="gnpc-em">' + n.emoji + '</span><span class="gnpc-nm">' + n.name + '</span>' + (dn ? '<span class="gnpc-ok">✓</span>' : '') + '</button>';
+      });
+      html += '<span class="gpet-sprite" style="left:' + L.px + '%;top:' + L.py + '%">' + petEm + '</span>';
+      html += '</div>';
+      if (L.npc) {
+        var npc = null;
+        place.npcs.forEach(function(n){ if (n.id === L.npc) npc = n; });
+        var st = npc.steps[L.step];
+        html += '<div class="gdialog"><div class="gdlg-name">' + npc.emoji + ' ' + npc.name + '</div>' +
+          '<div class="gdlg-say">' + st.say + ' <button class="speak gspeak" data-act="speak" data-text="' + st.say.replace(/"/g, '&quot;') + '">' + icon('volume-2') + '</button></div>' +
+          '<div class="gdlg-ru">' + st.ru + '</div><div class="opts">';
+        st.opts.forEach(function(o, i){
+          var cls = 'opt';
+          html += '<button class="' + cls + '" data-act="scene-opt" data-i="' + i + '" data-npc="' + npc.id + '"><b>' + o.es + '</b><small>' + o.ru + '</small></button>';
+        });
+        html += '</div></div>';
+      } else {
+        var left = place.npcs.filter(function(n){ return !L.doneNpc[n.id]; }).length;
+        html += '<div class="ghint">' + (left ? 'Подойди к персонажу и нажми на него — он заговорит 💬' : 'Все разговоры пройдены!') + '</div>';
+        html += '<div class="gpad">' +
+          '<button data-act="scene-move" data-dx="0" data-dy="-10" aria-label="Вверх">↑</button>' +
+          '<div class="gpad-row"><button data-act="scene-move" data-dx="-10" data-dy="0" aria-label="Влево">←</button>' +
+          '<button data-act="scene-move" data-dx="10" data-dy="0" aria-label="Вправо">→</button></div>' +
+          '<button data-act="scene-move" data-dx="0" data-dy="10" aria-label="Вниз">↓</button></div>';
+        if (!left) html += '<button class="btn btn-primary" data-act="scene-finish">Завершить урок</button>';
+      }
+      html += '</div>';
+      return html;
+    }
+    var list = SCENES[L.kind] || [];
+    var sc = list[L.sceneIdx] || list[0];
+    html += '<div class="card lcard">';
+    html += '<div class="leyebrow">' + k.name + ' · ' + (L.kind === 'talk' ? 'сцена ' : '') + sc.title + '</div>';
+    if (L.phase === 'read') {
+      html += '<div class="sread">';
+      sc.lines.forEach(function(ln){
+        html += '<div class="sline">' + (ln.who ? '<span class="swho">' + ln.who + '</span>' : '') +
+          '<div class="stx"><span class="ses">' + ln.es + '</span>' +
+          (L.kind === 'radio' ? ' <button class="speak lspeak" data-act="speak" data-text="' + ln.es.replace(/"/g, '&quot;') + '">' + icon('volume-2') + '</button>' : '') +
+          '<small>' + ln.ru + '</small></div></div>';
+      });
+      html += '</div>';
+      html += '<button class="btn btn-primary" data-act="scene-toread">' + (L.kind === 'radio' ? 'Всё понятно — к вопросам' : 'Прочитала — к вопросам') + '</button>';
+    } else if (L.kind === 'talk') {
+      var st2 = sc.steps[L.qIdx];
+      html += '<div class="gdialog"><div class="gdlg-say">' + st2.say + ' <button class="speak gspeak" data-act="speak" data-text="' + st2.say.replace(/"/g, '&quot;') + '">' + icon('volume-2') + '</button></div>' +
+        '<div class="gdlg-ru">' + st2.ru + '</div><div class="opts">';
+      st2.opts.forEach(function(o, i){
+        var cls = 'opt';
+        if (L.chosen !== null && L.chosen !== undefined) { if (o.ok) cls += ' correct'; else if (L.wrong === i) cls += ' wrong'; else cls += ' disabled'; }
+        else if (L.wrong === i) cls += ' wrong';
+        html += '<button class="' + cls + '" data-act="scene-answer" data-i="' + i + '"><b>' + o.es + '</b><small>' + o.ru + '</small></button>';
+      });
+      html += '</div></div>';
+      if (L.chosen !== null && L.chosen !== undefined) html += '<button class="btn btn-primary" data-act="scene-nextq">Дальше →</button>';
+    } else {
+      var q = sc.questions[L.qIdx];
+      html += '<div class="sprog">Вопрос ' + (L.qIdx + 1) + ' из ' + sc.questions.length + '</div>';
+      html += '<div class="lprompt">' + q.q + '</div><div class="opts">';
+      q.opts.forEach(function(o, i){
+        var cls = 'opt';
+        if (L.chosen !== null && L.chosen !== undefined) { if (o.ok) cls += ' correct'; else if (L.wrong === i) cls += ' wrong'; else cls += ' disabled'; }
+        else if (L.wrong === i) cls += ' wrong';
+        html += '<button class="' + cls + '" data-act="scene-answer" data-i="' + i + '"><b>' + o.es + '</b> <small>' + o.ru + '</small></button>';
+      });
+      html += '</div>';
+      if (L.chosen !== null && L.chosen !== undefined) html += '<button class="btn btn-primary" data-act="scene-nextq">' + (L.qIdx + 1 >= sc.questions.length ? 'Завершить' : 'Дальше →') + '</button>';
     }
     html += '</div>';
     return html;
@@ -959,6 +1091,64 @@
         toast('Не эта — попробуй ещё');
       }
       return;
+    }
+    if (act === 'scene-move') {
+      var LG2 = ui.lesson; if (!LG2 || !LG2.scene || LG2.done) return;
+      var nx = LG2.px + parseInt(el.dataset.dx, 10), ny = LG2.py + parseInt(el.dataset.dy, 10);
+      LG2.px = Math.max(6, Math.min(94, nx)); LG2.py = Math.max(14, Math.min(88, ny));
+      render(); return;
+    }
+    if (act === 'scene-pet') { S.active = el.dataset.id; save(); render(); return; }
+    if (act === 'scene-talk') {
+      var LS = ui.lesson; if (!LS || !LS.scene || LS.kind !== 'game' || LS.done) return;
+      var place2 = null; GAME_PLACES.forEach(function(p){ if (p.id === LS.placeId) place2 = p; });
+      var nid = el.dataset.id, np = null;
+      place2.npcs.forEach(function(n){ if (n.id === nid) np = n; });
+      if (!np || LS.doneNpc[np.id]) return;
+      if (Math.abs(LS.px - np.x) + Math.abs(LS.py - np.y) > 16) { toast('Подойди поближе 👣'); return; }
+      LS.npc = np.id; LS.step = 0; LS.chosen = null; LS.wrong = null; render(); return;
+    }
+    if (act === 'scene-opt') {
+      var GD = ui.lesson; if (!GD || GD.kind !== 'game' || !GD.npc || GD.done) return;
+      var pl3 = null; GAME_PLACES.forEach(function(p){ if (p.id === GD.placeId) pl3 = p; });
+      var np3 = null; pl3.npcs.forEach(function(n){ if (n.id === GD.npc) np3 = n; });
+      var st3 = np3.steps[GD.step];
+      var oi = parseInt(el.dataset.i, 10), picked = st3.opts[oi];
+      if (!picked.ok) { GD.wrong = oi; toast('Не подходит — попробуй ещё'); render(); return; }
+      GD.wrong = null; GD.chosen = oi; render();
+      var isLast = GD.step + 1 >= np3.steps.length;
+      setTimeout(function(){
+        if (ui.lesson !== GD) return;
+        if (isLast) { GD.doneNpc[np3.id] = true; GD.npc = null; GD.step = 0; GD.good += 1; addFlags(1); save(); render(); toast('Разговор закончен! +1 флаг'); }
+        else { GD.step += 1; GD.chosen = null; render(); }
+      }, 900);
+      return;
+    }
+    if (act === 'scene-finish') {
+      var GF = ui.lesson; if (!GF || !GF.scene || GF.done) return;
+      finishScene(GF); render(); return;
+    }
+    if (act === 'scene-toread') { var GR = ui.lesson; if (!GR || !GR.scene) return; GR.phase = 'quiz'; GR.qIdx = 0; GR.chosen = null; GR.wrong = null; render(); return; }
+    if (act === 'scene-answer') {
+      var GA = ui.lesson; if (!GA || !GA.scene || GA.done) return;
+      if (GA.chosen !== null && GA.chosen !== undefined) return;
+      var ai3 = parseInt(el.dataset.i, 10);
+      if (GA.kind === 'talk') {
+        var scT = SCENES.talk[GA.sceneIdx];
+        var stT = scT.steps[GA.qIdx];
+        if (!stT.opts[ai3].ok) { GA.wrong = ai3; toast('Не то — попробуй ещё'); render(); return; }
+        GA.wrong = null; GA.chosen = ai3; GA.good += 1; addFlags(1); save(); render(); return;
+      }
+      var scQ = SCENES[GA.kind][GA.sceneIdx];
+      var qA = scQ.questions[GA.qIdx];
+      if (!qA.opts[ai3].ok) { GA.wrong = ai3; toast('Не то — попробуй ещё'); render(); return; }
+      GA.wrong = null; GA.chosen = ai3; GA.good += 1; addFlags(1); save(); render(); return;
+    }
+    if (act === 'scene-nextq') {
+      var GN = ui.lesson; if (!GN || !GN.scene || GN.done) return;
+      var totalQ = GN.kind === 'talk' ? SCENES.talk[GN.sceneIdx].steps.length : SCENES[GN.kind][GN.sceneIdx].questions.length;
+      if (GN.qIdx + 1 >= totalQ) { finishScene(GN); render(); return; }
+      GN.qIdx += 1; GN.chosen = null; GN.wrong = null; render(); return;
     }
     if (act === 'trip-next') {
       var t2 = ui.trip; if (!t2) return;

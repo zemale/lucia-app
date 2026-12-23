@@ -1,0 +1,36 @@
+
+/* scene lessons */
+.gcard{padding:14px}
+.gfield{position:relative;height:300px;border-radius:18px;overflow:hidden;margin:10px 0;border:2px solid #F3D9A4}
+.g-rest{background:linear-gradient(#FFF3D6,#FFE2BD)}
+.g-hosp{background:linear-gradient(#EAF6FF,#D6ECFF)}
+.g-city{background:linear-gradient(#E6F7EA,#CFF0D8)}
+.gdecor{position:absolute;font-size:26px;transform:translate(-50%,-50%);opacity:.85;pointer-events:none}
+.gpet-sprite{position:absolute;font-size:40px;transform:translate(-50%,-50%);transition:left .15s,top .15s;z-index:3;pointer-events:none}
+.gpet-sprite svg{width:44px;height:44px}
+.gnpc{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.85);border:2px solid #E8C88A;border-radius:14px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:22px;cursor:pointer;z-index:2}
+.gnpc-nm{font-size:9px;font-weight:700;color:#6B4A1F;max-width:70px;line-height:1.1;text-align:center}
+.gnpc.near{border-color:#2E9E8F;box-shadow:0 0 0 3px rgba(46,158,143,.25)}
+.gnpc.done{opacity:.55}
+.gnpc-ok{position:absolute;top:-6px;right:-6px;background:#2E9E8F;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:flex;align-items:center;justify-content:center}
+.ghint{font-size:13px;color:#6B5B45;font-weight:700;text-align:center;margin:6px 0}
+.gpad{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}
+.gpad button{width:52px;height:44px;border-radius:12px;border:2px solid #E8C88A;background:#fff;font-size:20px;font-weight:800;color:#6B4A1F}
+.gpad-row{display:flex;gap:8px}
+.gdialog{background:#FFF8E8;border-radius:14px;padding:12px;margin-top:8px;border:2px solid #F3D9A4}
+.gdlg-name{font-size:13px;font-weight:800;color:#8A5A1F;margin-bottom:4px}
+.gdlg-say{font-size:17px;font-weight:800;color:#2B1B10}
+.gdlg-ru{font-size:13px;color:#7A6A55;margin:4px 0 8px}
+.opt small{display:block;font-size:12px;font-weight:600;opacity:.75}
+.gspeak,.lspeak{vertical-align:middle;margin-left:4px}
+.sread{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.sline{display:flex;gap:8px;align-items:flex-start}
+.swho{font-size:20px;flex:none}
+.stx{flex:1}
+.ses{font-size:16px;font-weight:800;color:#2B1B10}
+.stx small{display:block;font-size:13px;color:#7A6A55;margin-top:2px}
+.sprog{font-size:12px;font-weight:800;color:#8A5A1F;margin-bottom:6px}
+.gpetpick{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#6B5B45;flex-wrap:wrap}
+.gpet{border:2px solid #F3D9A4;background:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.gpet svg{width:26px;height:26px}
+.gpet.on{border-color:#2E9E8F;background:#EAF8F5}
