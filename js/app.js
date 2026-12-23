@@ -21,7 +21,7 @@
   }
   function load(){ try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return s; } catch(e){} return null; }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
-  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [] }; }
+  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [], cooked: {}, songs: {}, acc: {}, worn: null, house: {} }; }
 
   function petDef(id){ for (var i = 0; i < PETS.length; i++) if (PETS[i].id === id) return PETS[i]; return null; }
   function foodDef(id){ for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === id) return FOODS[i]; return null; }
@@ -158,6 +158,25 @@
     html += '<button class="mapbtn" data-act="go" data-view="trace">' +
       '<span class="mapbtn-ic">✍️</span>' +
       '<span class="mapbtn-tx"><b>Прописи слов</b><small>обводи слова пальцем по контуру · ' + Object.keys(S.trace || {}).length + ' из ' + TRACE_WORDS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    var cookedCnt = Object.keys(S.cooked || {}).length;
+    html += '<button class="mapbtn" data-act="go" data-view="cocina">' +
+      '<span class="mapbtn-ic">🍳</span>' +
+      '<span class="mapbtn-tx"><b>Испанская кухня</b><small>8 блюд с рецептами и словами продуктов · приготовлено ' + cookedCnt + ' из ' + RECIPES.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    var songsCnt = Object.keys(S.songs || {}).length;
+    html += '<button class="mapbtn" data-act="go" data-view="songs">' +
+      '<span class="mapbtn-ic">🎵</span>' +
+      '<span class="mapbtn-tx"><b>Песенки</b><small>испанские песенки с переводом и озвучкой · ' + songsCnt + ' из ' + SONGS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="ask">' +
+      '<span class="mapbtn-ic">💬</span>' +
+      '<span class="mapbtn-tx"><b>Спроси у Люсии</b><small>быстрые ответы: фразы, слова и что сказать в разных ситуациях</small></span>' +
+      icon('chevron-right') + '</button>';
+    var roomCnt = Object.keys(S.house || {}).length;
+    html += '<button class="mapbtn" data-act="go" data-view="house">' +
+      '<span class="mapbtn-ic">🏠</span>' +
+      '<span class="mapbtn-tx"><b>Домик питомца</b><small>укрась комнатку для своих питомцев · ' + roomCnt + ' из ' + ROOM_ITEMS.length + '</small></span>' +
       icon('chevron-right') + '</button>';
     html += '<button class="mapbtn statsbtn" data-act="go" data-view="stats">' +
       '<span class="mapbtn-ic">' + icon('trophy') + '</span>' +
@@ -449,6 +468,16 @@
     });
     html += '</div>';
 
+    html += '<div class="section-title">Аксессуары для питомцев</div><div class="foodgrid">';
+    ACCESSORIES.forEach(function(a){
+      var has = !!(S.acc && S.acc[a.id]);
+      var worn = S.worn === a.id;
+      html += '<div class="card foodcard"><div class="foodico">' + a.emoji + '</div><div class="foodes">' + a.name + '</div><div class="foodru">' + a.ru + '</div>' +
+        (has ? '<button class="buybtn small' + (worn ? ' worn' : '') + '" data-act="wear-acc" data-id="' + a.id + '">' + (worn ? 'Надето' : 'Надеть') + '</button>'
+             : '<button class="buybtn small" data-act="buy-acc" data-id="' + a.id + '"><span class="flag-es sm"></span>' + a.price + '</button>') + '</div>';
+    });
+    html += '</div>';
+
     var waiting = PETS.filter(function(p){ return !hasPet(p.id); });
     if (waiting.length) {
       html += '<div class="section-title">Кого ещё можно взять</div><div class="petlist">';
@@ -503,7 +532,7 @@
       html += '</div>';
     }
     html += '<div class="card pethero">' +
-      '<div class="petmed big">' + icon(def.icon) + '</div>' +
+      '<div class="petmed big">' + icon(def.icon) + (S.worn && accById(S.worn) ? '<span class="petacc">' + accById(S.worn).emoji + '</span>' : '') + '</div>' +
       '<h2>' + def.name + '</h2><div class="petsub">' + def.sub + '</div>' +
       '<div class="petdesc center">' + def.desc + '</div>' +
       '<div class="hungerlabel"><span>Сытость</span><b>' + p.hunger + '%</b></div>' +
@@ -814,6 +843,140 @@
     return html;
   }
 
+
+  // ---------- extras: kitchen, songs, ask, house ----------
+  function recipeById(id){ for (var i = 0; i < RECIPES.length; i++) if (RECIPES[i].id === id) return RECIPES[i]; return null; }
+  function songById(id){ for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i]; return null; }
+  function accById(id){ for (var i = 0; i < ACCESSORIES.length; i++) if (ACCESSORIES[i].id === id) return ACCESSORIES[i]; return null; }
+  function roomById(id){ for (var i = 0; i < ROOM_ITEMS.length; i++) if (ROOM_ITEMS[i].id === id) return ROOM_ITEMS[i]; return null; }
+  function escAttr(t){ return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  function renderCocina(){
+    var html = pagebar('Испанская кухня', 'home');
+    var rec = ui.recipe ? recipeById(ui.recipe) : null;
+    if (rec) {
+      var cooked = !!(S.cooked && S.cooked[rec.id]);
+      html += '<div class="card rec-hero"><div class="rec-emo">' + rec.emoji + '</div><h2>' + rec.es + '</h2>' +
+        '<div class="rec-ru">' + rec.ru + '</div><div class="rec-meta"><span>' + rec.region + '</span><span>' + rec.time + '</span></div></div>';
+      html += '<div class="section-title">Продукты</div><div class="inglist">';
+      rec.ing.forEach(function(it){
+        html += '<button class="ingrow" data-act="speak" data-text="' + escAttr(it[0]) + '"><span class="ask-ic">🔊</span><b>' + it[0] + '</b><small>' + it[1] + '</small></button>';
+      });
+      html += '</div><div class="section-title">Как готовить</div><div class="card steps"><ol>';
+      rec.steps.forEach(function(st){ html += '<li>' + st + '</li>'; });
+      html += '</ol></div><div class="card rectip">' + icon('sparkles') + '<span>' + rec.tip + '</span></div>';
+      if (cooked) html += '<div class="rd-okmsg center-ok">' + icon('check') + '<span>Уже приготовила — ¡Buen provecho!</span></div>';
+      else html += '<button class="btn btn-primary" data-act="cook-done" data-id="' + rec.id + '">Приготовила! +3 флага</button>';
+      html += '<button class="btn btn-soft" data-act="cook-back">К другим рецептам</button>';
+      return html;
+    }
+    html += '<div class="lead">8 испанских блюд. Открой рецепт, послушай продукты по-испански и приготовь — за каждое блюдо +3 флага.</div>';
+    html += '<div class="recgrid">';
+    RECIPES.forEach(function(rc){
+      var done = !!(S.cooked && S.cooked[rc.id]);
+      html += '<button class="card reccard' + (done ? ' done' : '') + '" data-act="cook-open" data-id="' + rc.id + '">' +
+        '<span class="recc-emo">' + rc.emoji + '</span><b>' + rc.es + '</b><small>' + rc.ru + '</small>' +
+        '<span class="recc-state">' + (done ? '✓ готовила' : rc.time) + '</span></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderSongs(){
+    var html = pagebar('Песенки', 'home');
+    var sg = ui.song ? songById(ui.song) : null;
+    if (sg) {
+      var heard = !!(S.songs && S.songs[sg.id]);
+      html += '<div class="card rec-hero"><div class="rec-emo">' + sg.emoji + '</div><h2>' + sg.title + '</h2><div class="rec-ru">' + sg.ru + '</div></div>';
+      html += '<div class="songlines">';
+      sg.lines.forEach(function(ln){
+        html += '<button class="songline" data-act="speak" data-text="' + escAttr(ln[0]) + '"><span class="ask-ic">🔊</span><div><b>' + ln[0] + '</b><small>' + ln[1] + '</small></div></button>';
+      });
+      html += '</div><div class="card rectip">' + icon('sparkles') + '<span>' + sg.note + '</span></div>';
+      if (heard) html += '<div class="rd-okmsg center-ok">' + icon('check') + '<span>Уже послушала</span></div>';
+      else html += '<button class="btn btn-primary" data-act="song-done" data-id="' + sg.id + '">Прослушала! +2 флага</button>';
+      html += '<button class="btn btn-soft" data-act="song-back">К песенкам</button>';
+      return html;
+    }
+    html += '<div class="lead">Традиционные испанские песенки. Нажми на строчку — Люсия прочитает её вслух, а под ней перевод.</div>';
+    html += '<div class="recgrid">';
+    SONGS.forEach(function(x){
+      var done = !!(S.songs && S.songs[x.id]);
+      html += '<button class="card reccard' + (done ? ' done' : '') + '" data-act="song-open" data-id="' + x.id + '">' +
+        '<span class="recc-emo">' + x.emoji + '</span><b>' + x.title + '</b><small>' + x.ru + '</small>' +
+        '<span class="recc-state">' + (done ? '✓ послушала' : x.lines.length + ' строчки') + '</span></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function askSearchHtml(q){
+    q = (q || '').trim().toLowerCase();
+    if (!q) return '';
+    var rows = [];
+    ASK_TOPICS.forEach(function(t){ t.items.forEach(function(it){
+      if (rows.length < 14 && (it[0].toLowerCase().indexOf(q) >= 0 || it[1].toLowerCase().indexOf(q) >= 0)) rows.push(it);
+    }); });
+    dictAll().forEach(function(w){
+      if (rows.length < 14 && (w.es.toLowerCase().indexOf(q) >= 0 || w.ru.toLowerCase().indexOf(q) >= 0)) rows.push([w.es, w.ru]);
+    });
+    if (!rows.length) return '<div class="card empty small"><p>Ничего не нашла. Попробуй другое слово.</p></div>';
+    var out = '<div class="asklist">';
+    rows.forEach(function(it){
+      out += '<button class="ingrow" data-act="speak" data-text="' + escAttr(it[0]) + '"><span class="ask-ic">🔊</span><b>' + it[0] + '</b><small>' + it[1] + '</small></button>';
+    });
+    return out + '</div>';
+  }
+
+  function renderAsk(){
+    var html = pagebar('Спроси у Люсии', 'home');
+    var t = null;
+    if (ui.askTopic) ASK_TOPICS.forEach(function(x){ if (x.id === ui.askTopic) t = x; });
+    if (t) {
+      html += '<div class="card ask-head"><div class="ask-emo">' + t.emoji + '</div><h2>' + t.q + '</h2></div>';
+      html += '<div class="asklist">';
+      t.items.forEach(function(it){
+        html += '<button class="ingrow" data-act="speak" data-text="' + escAttr(it[0]) + '"><span class="ask-ic">🔊</span><b>' + it[0] + '</b><small>' + it[1] + '</small></button>';
+      });
+      html += '</div><div class="card rectip">' + icon('sparkles') + '<span>' + t.tip + '</span></div>';
+      html += '<button class="btn btn-soft" data-act="ask-back">Другие вопросы</button>';
+      return html;
+    }
+    html += '<div class="lead">Люсия уже ответила на частые вопросы — выбирай тему. Или найди слово или фразу поиском.</div>';
+    html += '<input id="ask-q" class="dict-q" placeholder="Найди слово или фразу" value="' + escAttr(ui.askQ || '') + '">';
+    html += '<div id="ask-res">' + askSearchHtml(ui.askQ) + '</div>';
+    html += '<div class="askgrid">';
+    ASK_TOPICS.forEach(function(x){
+      html += '<button class="card askcard" data-act="ask-open" data-id="' + x.id + '"><span class="ask-emo">' + x.emoji + '</span><b>' + x.q + '</b><small>' + x.items.length + ' фраз</small></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderHouse(){
+    var html = pagebar('Домик питомца', 'home');
+    var ids = Object.keys(S.pets || {});
+    var acc = S.worn ? accById(S.worn) : null;
+    html += '<div class="lead">Комнатка для твоих питомцев. Покупай мебель за флаги — она сразу появится здесь.</div>';
+    html += '<div class="room"><div class="room-items">';
+    ROOM_ITEMS.forEach(function(x){ if (S.house && S.house[x.id]) html += '<span class="room-item">' + x.emoji + '</span>'; });
+    html += '</div><div class="room-pets">';
+    if (ids.length) ids.forEach(function(pid){
+      var d = petDef(pid);
+      html += '<span class="room-pet">' + cicon(d.icon) + (acc ? '<span class="room-acc">' + acc.emoji + '</span>' : '') + '</span>';
+    });
+    else html += '<span class="room-empty">Пока никого…</span>';
+    html += '</div></div>';
+    html += '<div class="section-title">Мебель и уют</div><div class="foodgrid">';
+    ROOM_ITEMS.forEach(function(x){
+      var has = !!(S.house && S.house[x.id]);
+      html += '<div class="card foodcard"><div class="foodico">' + x.emoji + '</div><div class="foodes">' + x.name + '</div><div class="foodru">' + x.ru + '</div>' +
+        (has ? '<div class="have">уже в домике</div>' : '<button class="buybtn small" data-act="buy-room" data-id="' + x.id + '"><span class="flag-es sm"></span>' + x.price + '</button>') + '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
   function renderStats(){
     var totalDone = 0;
     COURSES.forEach(function(c){ totalDone += courseProg(c.id); });
@@ -871,6 +1034,10 @@
     else if (ui.view === 'dict') html = renderDict();
     else if (ui.view === 'mistakes') html = renderMistakes();
     else if (ui.view === 'trace') html = renderTrace();
+    else if (ui.view === 'cocina') html = renderCocina();
+    else if (ui.view === 'songs') html = renderSongs();
+    else if (ui.view === 'ask') html = renderAsk();
+    else if (ui.view === 'house') html = renderHouse();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -895,6 +1062,9 @@
     if (view === 'dict') ui.dictQ = '';
     if (view === 'mistakes') ui.mis = null;
     if (view === 'trace') { ui.trace = 0; ui.traceStrokes = 0; }
+    if (view === 'cocina') ui.recipe = null;
+    if (view === 'songs') ui.song = null;
+    if (view === 'ask') { ui.askTopic = null; ui.askQ = ''; }
     ui.view = view;
     render();
   }
@@ -1300,6 +1470,43 @@
       return;
     }
 
+    if (act === 'cook-open') { ui.recipe = el.dataset.id; render(); return; }
+    if (act === 'cook-back') { ui.recipe = null; render(); return; }
+    if (act === 'cook-done') {
+      var rid = el.dataset.id;
+      if (!S.cooked) S.cooked = {};
+      if (!S.cooked[rid]) { S.cooked[rid] = true; addFlags(3); addXp(4); save(); toast('Блюдо готово! +3 флага'); }
+      render(); return;
+    }
+    if (act === 'song-open') { ui.song = el.dataset.id; render(); return; }
+    if (act === 'song-back') { ui.song = null; render(); return; }
+    if (act === 'song-done') {
+      var sid = el.dataset.id;
+      if (!S.songs) S.songs = {};
+      if (!S.songs[sid]) { S.songs[sid] = true; addFlags(2); addXp(3); save(); toast('Песенка прослушана! +2 флага'); }
+      render(); return;
+    }
+    if (act === 'ask-open') { ui.askTopic = el.dataset.id; render(); return; }
+    if (act === 'ask-back') { ui.askTopic = null; render(); return; }
+    if (act === 'buy-acc') {
+      var ab = accById(el.dataset.id);
+      if (!ab || (S.acc && S.acc[ab.id])) return;
+      if (S.flags < ab.price) { toast('Не хватает флагов: нужно ' + ab.price); return; }
+      S.flags -= ab.price; if (!S.acc) S.acc = {}; S.acc[ab.id] = true; S.worn = ab.id;
+      save(); toast(ab.ru + ' куплена — она уже на питомце'); render(); return;
+    }
+    if (act === 'wear-acc') {
+      S.worn = (S.worn === el.dataset.id) ? null : el.dataset.id;
+      save(); render(); return;
+    }
+    if (act === 'buy-room') {
+      var rb = roomById(el.dataset.id);
+      if (!rb || (S.house && S.house[rb.id])) return;
+      if (S.flags < rb.price) { toast('Не хватает флагов: нужно ' + rb.price); return; }
+      S.flags -= rb.price; if (!S.house) S.house = {}; S.house[rb.id] = true;
+      save(); toast(rb.ru + ' — уже в домике!'); render(); return;
+    }
+
     if (act === 'rd-row') {
       var ri = parseInt(el.dataset.i, 10);
       var r = rdState(); if (!r.rows) r.rows = {};
@@ -1612,6 +1819,7 @@
 
   document.addEventListener('input', function(e){
     if (e.target && e.target.id === 'dict-q') { ui.dictQ = e.target.value; renderDictInput(); }
+    if (e.target && e.target.id === 'ask-q') { ui.askQ = e.target.value; var ar = document.getElementById('ask-res'); if (ar) ar.innerHTML = askSearchHtml(ui.askQ); }
   });
 
   document.addEventListener('click', function(e){
@@ -1633,6 +1841,11 @@
     if (!S.reading) S.reading = { done: {} };
     if (!S.reading.done) S.reading.done = {};
     if (!S.trace) S.trace = {};
+    if (!S.cooked) S.cooked = {};
+    if (!S.songs) S.songs = {};
+    if (!S.acc) S.acc = {};
+    if (S.worn === undefined) S.worn = null;
+    if (!S.house) S.house = {};
     ensureDay();
     render();
     if (bootNotes.length) setTimeout(function(){ toast(bootNotes.join(' · ')); }, 500);
