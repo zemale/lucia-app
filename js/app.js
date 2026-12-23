@@ -2,7 +2,7 @@
 (function(){
   var KEY = 'lucia_es_game_v1';
   var S = null;
-  var ui = { view: 'home', letterSolved: false, letterWrong: null, letterHint: false, word: null, wordDone: false, quiz: null, trip: null };
+  var ui = { view: 'home', letterSolved: false, letterWrong: null, letterHint: false, word: null, wordDone: false, quiz: null, trip: null, course: null, lesson: null };
   var bootNotes = [];
 
   var ALL_WORDS = [];
@@ -16,7 +16,7 @@
   }
   function load(){ try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return s; } catch(e){} return null; }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
-  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {} }; }
+  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [] }; }
 
   function petDef(id){ for (var i = 0; i < PETS.length; i++) if (PETS[i].id === id) return PETS[i]; return null; }
   function foodDef(id){ for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === id) return FOODS[i]; return null; }
@@ -126,6 +126,18 @@
     html += '<button class="mapbtn" data-act="go" data-view="map">' +
       '<span class="mapbtn-ic">' + icon('map-pinned') + '</span>' +
       '<span class="mapbtn-tx"><b>Карта испанского мира</b><small>проживи один день в стране · пройдено ' + doneCount + ' из ' + Object.keys(TRIPS).length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+
+    var activeC = courseById(S.course);
+    var cdone = activeC ? courseProg(activeC.id) : 0;
+    html += '<div class="section-title">Курсы</div>';
+    html += '<button class="mapbtn coursebtn" data-act="go" data-view="courses">' +
+      '<span class="mapbtn-ic">' + icon('graduation-cap') + '</span>' +
+      '<span class="mapbtn-tx"><b>Курсы испанского</b><small>' + (activeC ? activeC.emoji + ' ' + activeC.name + ' · урок ' + Math.min(cdone + 1, activeC.kinds.length) + ' из ' + activeC.kinds.length : '8 курсов на выбор · дерево уроков') + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn statsbtn" data-act="go" data-view="stats">' +
+      '<span class="mapbtn-ic">' + icon('trophy') + '</span>' +
+      '<span class="mapbtn-tx"><b>Статистика и дневник</b><small>уроки, слова и победы над трудными словами</small></span>' +
       icon('chevron-right') + '</button>';
 
     html += '<div class="section-title">Твой уголок</div>';
@@ -492,6 +504,186 @@
   }
 
   // ---------- render ----------
+
+  // ---------- courses ----------
+  function courseById(id){ for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === id) return COURSES[i]; return null; }
+  function courseProg(id){ return (S.courseDone && S.courseDone[id]) || 0; }
+  function cwords(c){ return c.words.map(function(w){ return { es: w[0], ru: w[1], key: w[0] + '|' + w[1] }; }); }
+  function diaryAdd(entry){ S.diary.unshift(entry); if (S.diary.length > 40) S.diary.length = 40; }
+
+  function renderCourses(){
+    var html = pagebar('Курсы', 'home');
+    html += '<div class="mapintro"><span class="mapintro-ic">' + icon('graduation-cap') + '</span><div><b>Выбери курс</b><small>8 курсов · своё дерево уроков · прогресс сохраняется</small></div></div>';
+    COURSES.forEach(function(c){
+      var done = courseProg(c.id), total = c.kinds.length, active = S.course === c.id;
+      html += '<div class="card ccard' + (active ? ' on' : '') + '">' +
+        '<div class="ccard-top"><span class="cemoji">' + c.emoji + '</span><div class="ccard-tx"><b>' + c.name + (active ? ' · сейчас' : '') + '</b><small>' + c.desc + '</small></div></div>' +
+        '<div class="cbar"><i style="width:' + Math.round(done / total * 100) + '%"></i></div>' +
+        '<div class="ccard-bot"><span>' + done + ' / ' + total + ' уроков</span>' +
+        '<button class="cbtn" data-act="course-open" data-id="' + c.id + '">' + (done >= total ? 'Повторить' : (done ? 'Продолжить' : 'Начать')) + '</button></div></div>';
+    });
+    return html;
+  }
+
+  function renderCourse(){
+    var c = courseById(ui.course);
+    if (!c) return renderCourses();
+    var done = courseProg(c.id);
+    var html = pagebar(c.emoji + ' ' + c.name, 'courses');
+    html += '<div class="mapintro"><span class="mapintro-ic">' + icon('layers') + '</span><div><b>Дерево уроков</b><small>' + c.desc + '</small></div></div>';
+    html += '<div class="ctree">';
+    c.kinds.forEach(function(kind, i){
+      var k = COURSE_KINDS[kind];
+      var state = i < done ? 'done' : (i === done ? 'now' : 'lock');
+      var sub = state === 'lock' ? 'откроется после урока ' + i : (state === 'done' ? 'пройден — можно повторить' : k.sub);
+      html += '<div class="crow ' + state + '">' +
+        '<button class="cnode ' + state + '" data-act="lesson-start" data-i="' + i + '"' + (state === 'lock' ? ' disabled' : '') + '>' + icon(k.icon) + '</button>' +
+        '<div class="ctx"><b>' + k.name + ' ' + (i + 1) + '</b><small>' + sub + '</small></div>' +
+        (state === 'done' ? '<span class="cchk">' + icon('check') + '</span>' : '') +
+        '</div>';
+    });
+    html += '</div>';
+    if (done >= c.kinds.length) html += '<div class="card creward"><b>Курс пройден! 🎉</b><small>Можно повторять любой урок — слова останутся в памяти.</small></div>';
+    return html;
+  }
+
+  function startLesson(cid, li){
+    var c = courseById(cid);
+    if (!c) return;
+    var kind = c.kinds[li];
+    var pool = cwords(c);
+    var rev = pool.filter(function(w){ return S.mistakes[w.key]; });
+    var base = [];
+    for (var j = 0; j < 3; j++) base.push(pool[(li * 3 + j) % pool.length]);
+    var list = [];
+    rev.slice(0, 1).forEach(function(w){ if (list.indexOf(w) < 0) list.push(w); });
+    base.forEach(function(w){ if (list.indexOf(w) < 0 && list.length < 4) list.push(w); });
+    pool.forEach(function(w){ if (list.length < 3 && list.indexOf(w) < 0) list.push(w); });
+    var tasks = [];
+    list.forEach(function(w){
+      var type = kind;
+      var noSpace = w.es.indexOf(' ') < 0 && w.es.indexOf('?') < 0 && w.es.indexOf('¡') < 0 && w.es.length <= 10;
+      if (kind === 'game' && !noSpace) type = 'lesson';
+      var t;
+      if (type === 'game') {
+        var letters = w.es.split('').map(function(ch, i){ return { ch: ch, id: i }; });
+        var sh = shuffle(letters.slice());
+        if (sh.map(function(x){ return x.ch; }).join('') === w.es) sh.reverse();
+        t = { type: 'game', word: w, letters: sh, picked: [], wrong: false };
+      } else {
+        var others = shuffle(pool.filter(function(x){ return x.key !== w.key; })).slice(0, 3);
+        var opts = shuffle([w].concat(others));
+        t = { type: type, word: w, prompt: (type === 'talk' ? w.ru : w.es), opts: opts, correct: opts.indexOf(w), chosen: null, wrong: null };
+      }
+      t.review = !!S.mistakes[w.key];
+      tasks.push(t);
+    });
+    ui.lesson = { cid: cid, li: li, kind: kind, tasks: tasks, idx: 0, done: false, good: 0, flags: 0 };
+    ui.course = cid;
+    ui.view = 'lesson';
+    render();
+  }
+
+  function renderLesson(){
+    var L = ui.lesson;
+    if (!L) return renderCourses();
+    var c = courseById(L.cid);
+    var k = COURSE_KINDS[L.kind];
+    var total = L.tasks.length;
+    var html = pagebar(c.emoji + ' ' + c.name + ' · ' + k.name, 'course');
+    if (L.done) {
+      var learned = L.tasks.map(function(t){ return t.word.es; }).join(', ');
+      html += '<div class="card creward"><div class="big-es">¡Bien!</div>' +
+        '<p>Урок пройден: <b>' + k.name + '</b>. Слова: ' + learned + '</p>' +
+        '<div class="tripend-rew">' + icon('flag-es') + '<b>+' + L.flags + ' флага</b> · +' + (10 + L.good * 2) + ' опыта</div>' +
+        '<button class="btn btn-primary" data-act="course-open" data-id="' + L.cid + '">К дереву уроков</button>' +
+        '<button class="btn btn-ghost" data-act="go" data-view="courses">Все курсы</button></div>';
+      return html;
+    }
+    var t = L.tasks[L.idx];
+    html += '<div class="lprog">' + L.tasks.map(function(x, i){
+      return '<i class="' + (i < L.idx ? 'ok' : (i === L.idx ? 'cur' : '')) + '"></i>';
+    }).join('') + '</div>';
+    html += '<div class="card lcard">';
+    html += '<div class="leyebrow">' + c.emoji + ' ' + k.name + ' · ' + (L.idx + 1) + ' из ' + total + (t.review ? ' · повторение' : '') + '</div>';
+    if (t.type === 'game') {
+      var slots = '';
+      for (var si = 0; si < t.word.es.length; si++) {
+        var got = t.picked[si] !== undefined ? t.letters[t.picked[si]].ch : '';
+        slots += '<span class="lslot' + (got ? ' got' : '') + '">' + got + '</span>';
+      }
+      html += '<div class="lprompt">Собери слово: <b>' + t.word.ru + '</b></div>';
+      html += '<div class="lslots">' + slots + '</div>';
+      html += '<div class="lletters">' + t.letters.map(function(l, i){
+        var used = t.picked.indexOf(i) >= 0;
+        return '<button class="lletter' + (used ? ' used' : '') + '" data-act="lesson-letter" data-i="' + i + '"' + (used || (t.chosen !== null && t.chosen !== undefined) ? ' disabled' : '') + '>' + l.ch + '</button>';
+      }).join('') + '</div>';
+    } else {
+      if (t.type === 'talk') {
+        html += '<div class="ltalk">Ты хочешь сказать: <b>«' + t.prompt + '»</b></div>';
+      } else if (t.type === 'story') {
+        html += '<div class="lstory">📖 Маленькая история: ты в Испании, и новый друг говорит тебе <b>«' + t.word.es + '»</b>. Что это значит?</div>';
+      } else if (t.type === 'radio') {
+        html += '<div class="lprompt">📻 Радио: <b>' + t.word.es + '</b> <button class="speak lspeak" data-act="speak" data-text="' + t.word.es.replace(/"/g, '&quot;') + '">' + icon('volume-2') + '<span>Послушать</span></button></div>';
+      } else {
+        html += '<div class="lprompt">Что значит <b>' + t.word.es + '</b>?</div>';
+      }
+      html += '<div class="opts">';
+      t.opts.forEach(function(o, i){
+        var label = t.type === 'talk' ? o.es : o.ru;
+        var cls = 'opt';
+        if (t.chosen !== null && t.chosen !== undefined) {
+          if (i === t.correct) cls += ' correct';
+          else if (i === t.chosen) cls += ' wrong';
+          else cls += ' disabled';
+        } else if (t.wrong === i) cls += ' wrong';
+        html += '<button class="' + cls + '" data-act="lesson-answer" data-i="' + i + '">' + label + '</button>';
+      });
+      html += '</div>';
+    }
+    if (t.chosen !== null && t.chosen !== undefined) {
+      var ok = t.chosen === t.correct;
+      var right = t.type === 'talk' || t.type === 'game' ? t.word.es : t.word.ru;
+      html += '<div class="lfb ' + (ok ? 'ok' : 'no') + '">' + (ok ? '¡Muy bien! +1 флаг' : 'Правильно: ' + right) + '</div>';
+      html += '<button class="btn btn-primary" data-act="lesson-next">' + (L.idx + 1 >= total ? 'Завершить урок' : 'Дальше →') + '</button>';
+    } else if (t.type === 'game' && t.wrong) {
+      html += '<div class="lfb no">Не то слово — попробуй ещё</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderStats(){
+    var totalDone = 0;
+    COURSES.forEach(function(c){ totalDone += courseProg(c.id); });
+    var knownCount = Object.keys(S.known).length;
+    var mistakes = Object.keys(S.mistakes);
+    var firstKnown = S.diary.length ? (S.diary[S.diary.length - 1].known || 0) : knownCount;
+    var html = pagebar('Статистика', 'home');
+    html += '<div class="sgrid">' +
+      '<div class="scard"><b>' + totalDone + '</b><span>уроков пройдено</span></div>' +
+      '<div class="scard"><b>' + S.streak + '</b><span>дней подряд</span></div>' +
+      '<div class="scard"><b>' + knownCount + '</b><span>слов и фраз знаешь</span></div>' +
+      '<div class="scard"><b>' + mistakes.length + '</b><span>слов на повторении</span></div></div>';
+    html += '<div class="card vcard"><div class="eyebrow">Словарный запас</div>' +
+      '<div class="vline"><span>было: ' + firstKnown + '</span><b>теперь: ' + knownCount + '</b></div>' +
+      '<div class="cbar"><i style="width:' + Math.min(100, knownCount * 2) + '%"></i></div>' +
+      (knownCount > firstKnown ? '<div class="vnote">+' + (knownCount - firstKnown) + ' новых слов с первого урока</div>' : '<div class="vnote">Пройди урок — и словарный запас начнёт расти</div>') +
+      '</div>';
+    if (mistakes.length) {
+      html += '<div class="card vcard"><div class="eyebrow">Повторяем</div><div class="mwords">' + mistakes.slice(0, 12).map(function(key){
+        var parts = key.split('|');
+        return '<span class="mword">' + parts[0] + ' — ' + parts[1] + '</span>';
+      }).join('') + '</div></div>';
+    }
+    html += '<div class="section-title">Дневник</div>';
+    if (!S.diary.length) html += '<div class="card vcard"><small>Пока пусто. Пройди первый урок — тут появится запись о том, что ты выучила.</small></div>';
+    else S.diary.forEach(function(e){
+      html += '<div class="card den"><div class="ddate">' + e.date + '</div><div class="dtext">' + e.text + '</div></div>';
+    });
+    return html;
+  }
+
   var TABS = [
     { view: 'home', icon: 'house', label: 'Дом' },
     { view: 'letters', icon: 'type', label: 'Буквы' },
@@ -509,6 +701,10 @@
     else if (ui.view === 'shop' || ui.view === 'pet') html = renderShop();
     else if (ui.view === 'map') html = renderMap();
     else if (ui.view === 'trip') html = renderTrip();
+    else if (ui.view === 'courses') html = renderCourses();
+    else if (ui.view === 'course') html = renderCourse();
+    else if (ui.view === 'lesson') html = renderLesson();
+    else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
 
@@ -534,6 +730,74 @@
   function onAction(act, el){
     if (act === 'tab' || act === 'go') { go(el.dataset.view); return; }
     if (act === 'speak') { speak(el.dataset.text); return; }
+    if (act === 'course-open') {
+      var cid = el.dataset.id;
+      if (!courseById(cid)) return;
+      S.course = cid; save();
+      ui.course = cid; ui.lesson = null; ui.view = 'course'; render(); return;
+    }
+    if (act === 'lesson-start') {
+      startLesson(ui.course || S.course, parseInt(el.dataset.i, 10)); return;
+    }
+    if (act === 'lesson-answer') {
+      var LL = ui.lesson; if (!LL || LL.done) return;
+      var lt = LL.tasks[LL.idx];
+      if (lt.chosen !== null && lt.chosen !== undefined) return;
+      var ai2 = parseInt(el.dataset.i, 10);
+      if (ai2 === lt.correct) {
+        lt.chosen = ai2;
+        if (!lt.mistakeNow) { LL.flags += 1; addFlags(1); addXp(2); LL.good += 1; }
+        if (!S.known[lt.word.key]) S.known[lt.word.key] = true;
+        if (S.mistakes[lt.word.key]) { delete S.mistakes[lt.word.key]; lt.fixed = true; }
+        save(); render();
+      } else {
+        lt.wrong = ai2; lt.mistakeNow = true;
+        S.mistakes[lt.word.key] = (S.mistakes[lt.word.key] || 0) + 1;
+        save(); render(); toast('Не эта — попробуй ещё');
+      }
+      return;
+    }
+    if (act === 'lesson-letter') {
+      var LG = ui.lesson; if (!LG || LG.done) return;
+      var tg = LG.tasks[LG.idx];
+      if (!tg || tg.type !== 'game' || (tg.chosen !== null && tg.chosen !== undefined)) return;
+      var li2 = parseInt(el.dataset.i, 10);
+      if (tg.picked.indexOf(li2) >= 0) return;
+      tg.picked.push(li2);
+      var got = tg.picked.map(function(i){ return tg.letters[i].ch; }).join('');
+      if (got.length === tg.word.es.length) {
+        if (got === tg.word.es) {
+          tg.correct = 1; tg.chosen = 1;
+          if (!tg.mistakeNow) { LG.flags += 1; addFlags(1); addXp(2); LG.good += 1; }
+          if (!S.known[tg.word.key]) S.known[tg.word.key] = true;
+          if (S.mistakes[tg.word.key]) { delete S.mistakes[tg.word.key]; tg.fixed = true; }
+          save();
+        } else {
+          tg.mistakeNow = true; tg.wrong = true; tg.picked = [];
+          S.mistakes[tg.word.key] = (S.mistakes[tg.word.key] || 0) + 1;
+          save(); toast('Не то слово — попробуй ещё');
+        }
+      }
+      render(); return;
+    }
+    if (act === 'lesson-next') {
+      var LN = ui.lesson; if (!LN) return;
+      if (LN.idx + 1 >= LN.tasks.length) {
+        var prevDone = courseProg(LN.cid);
+        if (LN.li >= prevDone) {
+          S.courseDone[LN.cid] = LN.li + 1; LN.flags += 2; addFlags(2); addXp(15 + LN.good * 2);
+        } else addXp(5);
+        S.course = LN.cid;
+        var c2 = courseById(LN.cid), k2 = COURSE_KINDS[LN.kind];
+        var esList = LN.tasks.map(function(x){ return x.word.es; }).join(', ');
+        var knownNow = Object.keys(S.known).length;
+        diaryAdd({ date: todayStr(), text: 'Прошла урок «' + k2.name + '» в курсе «' + c2.name + '»: ' + esList, known: knownNow });
+        var fixedWords = LN.tasks.filter(function(x){ return x.fixed; }).map(function(x){ return '<i>' + x.word.es + '</i>'; });
+        if (fixedWords.length) diaryAdd({ date: todayStr(), text: 'Раньше не знала ' + fixedWords.join(', ') + ' — теперь знаешь!', known: knownNow });
+        LN.done = true; save(); render(); return;
+      }
+      LN.idx += 1; render(); return;
+    }
 
     if (act === 'letter') {
       if (ui.letterSolved) return;
@@ -721,6 +985,11 @@
     if (!S.pets) S.pets = {};
     if (!S.food) S.food = {};
     if (!S.built) S.built = {};
+    if (!S.courseDone) S.courseDone = {};
+    if (!S.known) S.known = {};
+    if (!S.mistakes) S.mistakes = {};
+    if (!S.diary) S.diary = [];
+    if (S.course === undefined) S.course = null;
     ensureDay();
     render();
     if (bootNotes.length) setTimeout(function(){ toast(bootNotes.join(' · ')); }, 500);
