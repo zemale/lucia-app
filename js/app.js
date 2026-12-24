@@ -186,6 +186,14 @@
       '<span class="mapbtn-ic">🎧</span>' +
       '<span class="mapbtn-tx"><b>Аудирование</b><small>услышь фразу и выбери картинку · ' + Object.keys(S.listen || {}).length + ' из ' + LISTEN_ITEMS.length + '</small></span>' +
       icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="phrases">' +
+      '<span class="mapbtn-ic">🧩</span>' +
+      '<span class="mapbtn-tx"><b>Конструктор фраз</b><small>собери фразу из слов · собрано: ' + Object.keys(S.phrases || {}).length + ' из ' + PHRASES.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="dialogs">' +
+      '<span class="mapbtn-ic">💬</span>' +
+      '<span class="mapbtn-tx"><b>Диалоги</b><small>в кафе, в аэропорту, знакомство · пройдено: ' + Object.keys(S.dialogs || {}).length + ' из ' + DIALOGS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
     var lmCnt = Object.keys(S.landmarks || {}).length;
     html += '<button class="mapbtn" data-act="go" data-view="landmarks">' +
       '<span class="mapbtn-ic">📸</span>' +
@@ -978,6 +986,89 @@
     return html;
   }
 
+  // ---------- Конструктор фраз ----------
+  function phrPool(P){ var arr = P.w.map(function(w, i){ return { w: w, idx: i }; }); shuffle(arr); return arr; }
+  function renderPhrases(){
+    if (!ui.phr) {
+      var order = PHRASES.map(function(_, i){ return i; });
+      ui.phr = { pos: 0, order: order, pool: null, picked: [], solved: false, wrong: false };
+    }
+    var Q = ui.phr;
+    var html = pagebar('🧩 Конструктор фраз', 'home');
+    if (Q.pos >= Q.order.length) {
+      html += '<div class="card rec-hero"><div class="rec-emo">📝</div><h2>Все фразы собраны!</h2><div class="rec-ru">Фраз: ' + PHRASES.length + '</div>' +
+        '<button class="btn btn-primary" data-act="phr-restart">Ещё раз</button></div>';
+      return html;
+    }
+    var idx = Q.order[Q.pos], P = PHRASES[idx];
+    if (!Q.pool) { Q.pool = phrPool(P); Q.picked = []; Q.solved = false; Q.wrong = false; }
+    html += '<div class="lead">Собери фразу по переводу. ' + (Q.pos + 1) + ' из ' + Q.order.length + '.</div>';
+    html += '<div class="card phr-card">';
+    html += '<div class="phr-ru">' + P.ru + '</div>';
+    html += '<div class="phr-line">';
+    if (!Q.picked.length) html += '<span class="phr-empty">Нажимай на слова ниже…</span>';
+    Q.picked.forEach(function(i){
+      html += '<button class="phr-chip" data-act="phr-unpick" data-i="' + i + '">' + P.w[i] + '</button>';
+    });
+    html += '</div>';
+    html += '<div class="phr-bank">';
+    Q.pool.forEach(function(it){
+      if (Q.picked.indexOf(it.idx) >= 0) return;
+      html += '<button class="phr-word" data-act="phr-pick" data-i="' + it.idx + '">' + it.w + '</button>';
+    });
+    html += '</div>';
+    if (Q.solved) {
+      html += '<div class="phr-res ok">✅ ' + P.w.join(' ') + '</div>';
+      html += '<div class="phr-btns"><button class="btn btn-primary" data-act="phr-next">' + (Q.pos + 1 >= Q.order.length ? 'Готово' : 'Дальше →') + '</button></div>';
+    } else {
+      if (Q.wrong) html += '<div class="phr-res bad">Пока не так — поменяй слова местами и попробуй снова</div>';
+      html += '<div class="phr-btns"><button class="btn btn-primary" data-act="phr-check"' + (Q.picked.length === P.w.length ? '' : ' disabled') + '>Проверить</button>' +
+        '<button class="btn btn-ghost" data-act="phr-clear">Сбросить</button></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- Диалоги ----------
+  function dlgById(id){ for (var i = 0; i < DIALOGS.length; i++) if (DIALOGS[i].id === id) return DIALOGS[i]; return null; }
+  function renderDialogs(){
+    var html = pagebar('💬 Диалоги', 'home');
+    if (!ui.dlg) {
+      html += '<div class="lead">Выбери ситуацию и отвечай по-испански — как в жизни.</div><div class="dlg-list">';
+      DIALOGS.forEach(function(d, i){
+        var done = !!(S.dialogs && S.dialogs[d.id]);
+        html += '<button class="mapbtn dlg-row' + (done ? ' done' : '') + '" data-act="dlg-open" data-id="' + d.id + '">' +
+          '<span class="mapbtn-ic">' + d.emoji + '</span>' +
+          '<span class="mapbtn-tx"><b>' + d.title + '</b><small>' + d.sub + (done ? ' · пройден' : '') + '</small></span>' +
+          icon('chevron-right') + '</button>';
+      });
+      html += '</div>';
+      return html;
+    }
+    var d = dlgById(ui.dlg); if (!d) { ui.dlg = null; return renderDialogs(); }
+    var step = d.steps[ui.dlgStep];
+    if (!step) {
+      var was = !!(S.dialogs && S.dialogs[d.id]);
+      if (!was) { if (!S.dialogs) S.dialogs = {}; S.dialogs[d.id] = true; addFlags(3); addXp(5); save(); }
+      html += '<div class="card rec-hero"><div class="rec-emo">' + d.emoji + '</div><h2>Диалог пройден!</h2><div class="rec-ru">' + d.title + (was ? '' : ' · +3 флага') + '</div>' +
+        '<button class="btn btn-primary" data-act="dlg-back">К списку</button></div>';
+      return html;
+    }
+    html += '<div class="lead">' + d.title + ' · ' + d.sub + '</div>';
+    html += '<div class="card dlg-card">';
+    html += '<div class="dlg-say"><button class="dlg-play" data-act="speak" data-text="' + escAttr(step.es) + '">' + icon('volume-2') + '</button><div><b>' + step.es + '</b><small>' + step.ru + '</small></div></div>';
+    html += '<div class="dlg-opts">';
+    step.opts.forEach(function(o, i){
+      var bad = ui.dlgBad === i;
+      html += '<button class="dlg-opt' + (bad ? ' bad' : '') + '" data-act="dlg-ans" data-i="' + i + '"><span>' + o.es + '</span><small>' + o.ru + '</small></button>';
+    });
+    html += '</div>';
+    if (ui.dlgTip) html += '<div class="dlg-tip">' + ui.dlgTip + '</div>';
+    html += '<div class="phr-btns"><button class="btn btn-ghost" data-act="dlg-back">Выйти</button></div>';
+    html += '</div>';
+    return html;
+  }
+
   // ---------- Мемори ----------
   function memNewRound(){
     var pool = MEM_WORDS.slice(); shuffle(pool);
@@ -1174,6 +1265,8 @@
     else if (ui.view === 'landmarks') html = renderLandmarks();
     else if (ui.view === 'memory') html = renderMemory();
     else if (ui.view === 'listen') html = renderListen();
+    else if (ui.view === 'phrases') html = renderPhrases();
+    else if (ui.view === 'dialogs') html = renderDialogs();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -1204,6 +1297,8 @@
     if (view === 'landmarks') { ui.lm = null; ui.lmWrong = []; ui.lmSolved = false; }
     if (view === 'memory') ui.mem = null;
     if (view === 'listen') ui.listen = null;
+    if (view === 'phrases') ui.phr = null;
+    if (view === 'dialogs') { ui.dlg = null; ui.dlgStep = 0; ui.dlgBad = null; ui.dlgTip = null; }
     ui.view = view;
     render();
   }
@@ -1660,6 +1755,8 @@
         if (!S.landmarks) S.landmarks = {};
     if (!S.memWin) S.memWin = {};
     if (!S.listen) S.listen = {};
+    if (!S.phrases) S.phrases = {};
+    if (!S.dialogs) S.dialogs = {};
         if (!S.landmarks[LM.id]) { S.landmarks[LM.id] = true; addFlags(2); addXp(4); save(); toast('Верно! +2 флага'); }
         else { save(); toast('Верно!'); }
         render();
@@ -1726,6 +1823,58 @@
       render(); return;
     }
     if (act === 'listen-restart') { ui.listen = null; render(); return; }
+
+    if (act === 'phr-pick') {
+      var Q = ui.phr; if (!Q || Q.solved) return;
+      var pi = parseInt(el.dataset.i, 10);
+      if (Q.picked.indexOf(pi) >= 0) return;
+      Q.picked.push(pi); Q.wrong = false; render(); return;
+    }
+    if (act === 'phr-unpick') {
+      var QU = ui.phr; if (!QU || QU.solved) return;
+      var pu = parseInt(el.dataset.i, 10);
+      QU.picked = QU.picked.filter(function(x){ return x !== pu; });
+      QU.wrong = false; render(); return;
+    }
+    if (act === 'phr-clear') { var QC = ui.phr; if (!QC || QC.solved) return; QC.picked = []; QC.wrong = false; render(); return; }
+    if (act === 'phr-check') {
+      var QK = ui.phr; if (!QK || QK.solved) return;
+      var P2 = PHRASES[QK.order[QK.pos]];
+      if (QK.picked.length !== P2.w.length) return;
+      var got = QK.picked.map(function(i){ return P2.w[i]; }).join(' ');
+      if (got === P2.w.join(' ')) {
+        QK.solved = true;
+        if (!S.phrases) S.phrases = {};
+        var key2 = P2.w.join(' ');
+        if (!S.phrases[key2]) { S.phrases[key2] = true; addFlags(2); addXp(4); save(); toast('Верно! +2 флага'); }
+        else { save(); toast('Верно!'); }
+        speak(P2.w.join(' '));
+      } else { QK.wrong = true; }
+      render(); return;
+    }
+    if (act === 'phr-next') {
+      var QN = ui.phr; if (!QN) return;
+      QN.pos += 1; QN.pool = null; QN.picked = []; QN.solved = false; QN.wrong = false; render(); return;
+    }
+    if (act === 'phr-restart') { ui.phr = null; render(); return; }
+    if (act === 'dlg-open') { ui.dlg = el.dataset.id; ui.dlgStep = 0; ui.dlgBad = null; ui.dlgTip = null; render(); return; }
+    if (act === 'dlg-back') { ui.dlg = null; ui.dlgStep = 0; ui.dlgBad = null; ui.dlgTip = null; render(); return; }
+    if (act === 'dlg-ans') {
+      if (!ui.dlg) return;
+      var DD = dlgById(ui.dlg); if (!DD) return;
+      var ST = DD.steps[ui.dlgStep]; if (!ST) return;
+      var di = parseInt(el.dataset.i, 10);
+      var op = ST.opts[di]; if (!op) return;
+      if (op.ok) {
+        ui.dlgBad = null; ui.dlgTip = null; ui.dlgStep += 1;
+        if (ui.dlgStep >= DD.steps.length) { speak('¡Muy bien!'); }
+        render();
+      } else {
+        ui.dlgBad = di; ui.dlgTip = op.tip || 'Попробуй другой вариант.';
+        render(); toast('Не совсем — посмотри подсказку');
+      }
+      return;
+    }
 
     if (act === 'rd-row') {
       var ri = parseInt(el.dataset.i, 10);

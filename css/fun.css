@@ -80,3 +80,32 @@
 .listen-res{margin-top:14px;font-size:15px;line-height:1.4;color:#06483E;background:#D2F7EE;border-radius:14px;padding:12px}
 .listen-res b{display:block;font-size:17px;margin-top:2px}
 .listen-card .btn{margin-top:14px;width:100%}
+/* конструктор фраз */
+.phr-card{padding:14px;margin-top:10px}
+.phr-ru{font-size:15px;font-weight:700;color:#06483E;margin-bottom:10px}
+.phr-line{min-height:46px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#FFF7DC;border:2px dashed #F2C94C;border-radius:14px;padding:8px;margin-bottom:10px}
+.phr-empty{font-size:12px;color:#9A8A5A}
+.phr-chip{background:var(--card);border:2px solid var(--accent);color:#06483E;font-weight:800;font-size:15px;padding:6px 12px;border-radius:100px}
+.phr-bank{display:flex;flex-wrap:wrap;gap:7px}
+.phr-word{background:var(--yellow-soft);border:2px solid transparent;font-weight:800;font-size:15px;padding:8px 13px;border-radius:100px;color:#5A3400}
+.phr-res{margin-top:12px;font-size:15px;font-weight:700;border-radius:14px;padding:10px 12px}
+.phr-res.ok{background:#D2F7EE;color:#06483E}
+.phr-res.bad{background:#FFE1DC;color:#9A2B1C}
+.phr-btns{display:flex;gap:8px;margin-top:12px}
+.phr-btns .btn{flex:1;padding:12px 8px;font-size:15px}
+.btn[disabled]{opacity:.45}
+/* диалоги */
+.dlg-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dlg-row.done{opacity:.7}
+.dlg-card{padding:14px;margin-top:10px}
+.dlg-say{display:flex;gap:10px;align-items:center;background:#EAF6FF;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.dlg-say b{display:block;font-size:15px;color:#0B3B66}
+.dlg-say small{display:block;font-size:12px;color:#4A6B88;margin-top:2px}
+.dlg-play{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+.dlg-play svg{width:18px;height:18px}
+.dlg-opts{display:flex;flex-direction:column;gap:8px}
+.dlg-opt{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.dlg-opt span{display:block;font-weight:800;font-size:14px;color:#06483E}
+.dlg-opt small{display:block;font-size:12px;color:#6B7A78;margin-top:2px}
+.dlg-opt.bad{border-color:#E5705C;background:#FFE1DC;opacity:.75}
+.dlg-tip{margin-top:10px;background:#FFF3CD;border-radius:12px;padding:10px;font-size:13px;color:#7A5A00}
