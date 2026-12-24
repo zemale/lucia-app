@@ -58,7 +58,13 @@
 
   function levelInfo(){ var lv = Math.floor(S.xp / 120) + 1; return { lv: lv, cur: S.xp % 120, max: 120 }; }
 
-  function addXp(n){ S.xp += n; }
+  function addXp(n){
+    var bi = leagueInfo().idx;
+    var bonus = leagueInfo().L.bonus;
+    S.xp += Math.round(n * (1 + bonus / 100));
+    var ai = leagueInfo().idx;
+    if (ai > bi) S._lgUp = LEAGUES[ai].name;
+  }
   function addFlags(n){ S.flags += n; }
 
   function toast(msg){
@@ -97,13 +103,17 @@
   function renderHome(){
     var w = ALL_WORDS[S.dailyIdx % ALL_WORDS.length];
     var lv = levelInfo();
+    var lg = leagueInfo();
     var petCount = Object.keys(S.pets).length;
     var html = pagebar('Mi español');
     html += '<div class="hero">' +
       '<div class="hero-top"><div><div class="hello">¡Hola!</div><div class="sub">Испанский с Люсией</div></div>' +
       '<div class="streak">' + icon('flame') + '<span>' + S.streak + '</span></div></div>' +
-      '<div class="hero-lv"><span>Уровень ' + lv.lv + '</span><span>' + lv.cur + ' / ' + lv.max + ' опыта</span></div>' +
-      '<div class="xpbar"><i style="width:' + Math.round(lv.cur / lv.max * 100) + '%"></i></div></div>';
+      '<div class="hero-lv"><span>Лига «' + lg.L.name + '»</span><span>' + lg.cur + ' / ' + lg.need + ' опыта</span></div>' +
+      '<div class="xpbar"><i style="width:' + Math.round(lg.cur / lg.need * 100) + '%"></i></div>' +
+      '<button class="hero-league" data-act="go" data-view="leagues"><span class="hl-emb" style="--c1:' + lg.L.c1 + ';--soft:' + lg.L.soft + '">' + lg.L.svg + '</span>' +
+      '<span class="hl-tx"><b>' + lg.L.es + '</b><small>' + (lg.next ? 'до лиги «' + lg.next.name + '» ещё ' + lg.left + ' опыта' : 'высшая лига 🌟') + '</small></span>' +
+      '<span class="hl-go">Лиги ›</span></button></div>';
 
     html += '<div class="card daily">' +
       '<div class="eyebrow">Слово дня</div>' +
@@ -1503,6 +1513,62 @@
     return html;
   }
 
+  // ---------- Лиги: оливковая ветвь ----------
+  var LEAGUES = [{"key": "sprout", "name": "Росток", "es": "El Brote", "min": 0, "max": 500, "bonus": 5, "c1": "#7ED957", "c2": "#2F7A33", "soft": "#E9FADF", "ink": "#2E6B2F", "perks": ["+5% опыта за все задания", "Сундук раз в день: 5–15 флагов", "Рамка и титул «Росток»"], "svg": "<svg viewBox=\"0 0 120 120\"><g>\n  <ellipse cx=\"60\" cy=\"101\" rx=\"30\" ry=\"8\" fill=\"#2B1B10\" opacity=\".10\"/>\n  <path d=\"M38 98 Q60 88 82 98 Z\" fill=\"#B57B44\"/>\n  <path d=\"M60 98 C60 82 60 72 60 56\" stroke=\"#2F7A33\" stroke-width=\"6.5\" fill=\"none\" stroke-linecap=\"round\"/>\n  <path d=\"M60 72 C46 71 36 60 33 47 C48 47 58 57 60 72 Z\" fill=\"#6FD457\"/>\n  <path d=\"M60 62 C74 60 85 49 88 36 C73 37 61 47 60 62 Z\" fill=\"#3FA034\"/>\n</g></svg>"}, {"key": "olive", "name": "Олива", "es": "La Oliva", "min": 500, "max": 1200, "bonus": 10, "c1": "#B9C94A", "c2": "#5F7320", "soft": "#F2F6D8", "ink": "#50621C", "perks": ["+10% опыта за все задания", "Сундук раз в день: 10–25 флагов", "Недельный челлендж ×1,5", "Оливковая рамка и титул «Олива»"], "svg": "<svg viewBox=\"0 0 120 120\"><g>\n  <ellipse cx=\"60\" cy=\"101\" rx=\"30\" ry=\"8\" fill=\"#2B1B10\" opacity=\".10\"/>\n  <path d=\"M26 88 C44 78 70 66 96 34\" stroke=\"#7A5A2E\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/>\n  <g fill=\"#5E8C2B\">\n    <ellipse cx=\"36\" cy=\"76\" rx=\"14\" ry=\"6\" transform=\"rotate(-48 36 76)\"/>\n    <ellipse cx=\"58\" cy=\"68\" rx=\"14\" ry=\"6\" transform=\"rotate(32 58 68)\"/>\n    <ellipse cx=\"54\" cy=\"52\" rx=\"14\" ry=\"6\" transform=\"rotate(-52 54 52)\"/>\n    <ellipse cx=\"80\" cy=\"46\" rx=\"13\" ry=\"5.6\" transform=\"rotate(34 80 46)\"/>\n    <ellipse cx=\"78\" cy=\"28\" rx=\"13\" ry=\"5.6\" transform=\"rotate(-44 78 28)\"/>\n    <ellipse cx=\"94\" cy=\"14\" rx=\"11\" ry=\"5\" transform=\"rotate(28 94 14)\"/>\n  </g>\n  <g>\n    <ellipse cx=\"44\" cy=\"88\" rx=\"13\" ry=\"9.5\" fill=\"#6B7F2A\"/>\n    <ellipse cx=\"73\" cy=\"66\" rx=\"12\" ry=\"9\" fill=\"#7C4B6E\"/>\n    <ellipse cx=\"68\" cy=\"40\" rx=\"11.5\" ry=\"8.5\" fill=\"#6B7F2A\"/>\n    <ellipse cx=\"40\" cy=\"84\" rx=\"4.5\" ry=\"3\" fill=\"#fff\" opacity=\".35\"/>\n    <ellipse cx=\"70\" cy=\"62\" rx=\"4\" ry=\"2.7\" fill=\"#fff\" opacity=\".30\"/>\n    <ellipse cx=\"65\" cy=\"37\" rx=\"4\" ry=\"2.6\" fill=\"#fff\" opacity=\".32\"/>\n  </g>\n</g></svg>"}, {"key": "orange", "name": "Апельсин", "es": "La Naranja", "min": 1200, "max": 2200, "bonus": 15, "c1": "#FFB13B", "c2": "#F06A00", "soft": "#FFF0DA", "ink": "#A64B06", "perks": ["+15% опыта за все задания", "Сундук раз в день: 15–35 флагов", "Задания дня: +5 флагов", "Апельсиновая рамка и титул «Апельсин»"], "svg": "<svg viewBox=\"0 0 120 120\"><g>\n  <ellipse cx=\"60\" cy=\"102\" rx=\"30\" ry=\"8\" fill=\"#2B1B10\" opacity=\".10\"/>\n  <path d=\"M60 36 C60 26 62 20 68 14\" stroke=\"#7A5A2E\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/>\n  <path d=\"M68 16 C80 8 96 10 104 20 C92 30 76 28 68 16 Z\" fill=\"#3FA034\"/>\n  <circle cx=\"60\" cy=\"66\" r=\"34\" fill=\"url(#og)\"/>\n  <ellipse cx=\"47\" cy=\"52\" rx=\"11\" ry=\"7.5\" transform=\"rotate(-30 47 52)\" fill=\"#fff\" opacity=\".33\"/>\n  <g>\n    <circle cx=\"86\" cy=\"36\" r=\"6\" fill=\"#fff\"/>\n    <circle cx=\"86\" cy=\"36\" r=\"2.2\" fill=\"#FFC21A\"/>\n    <circle cx=\"99\" cy=\"42\" r=\"5\" fill=\"#fff\"/>\n    <circle cx=\"99\" cy=\"42\" r=\"1.9\" fill=\"#FFC21A\"/>\n  </g>\n</g></svg>"}, {"key": "sunflower", "name": "Подсолнух", "es": "El Girasol", "min": 2200, "max": 3600, "bonus": 20, "c1": "#FFD93B", "c2": "#D99400", "soft": "#FFF7CF", "ink": "#8A6100", "perks": ["+20% опыта за все задания", "Сундук раз в день: 25–50 флагов", "+1 подсказка в экзамене", "Солнечная рамка и титул «Подсолнух»"], "svg": "<svg viewBox=\"0 0 120 120\"><g>\n  <ellipse cx=\"60\" cy=\"102\" rx=\"30\" ry=\"8\" fill=\"#2B1B10\" opacity=\".10\"/>\n  <path d=\"M60 96 C60 82 60 74 60 62\" stroke=\"#3E8E41\" stroke-width=\"6.5\" fill=\"none\" stroke-linecap=\"round\"/>\n  <path d=\"M60 86 C48 84 40 76 37 66 C50 66 58 74 60 86 Z\" fill=\"#4FA83E\"/>\n  <path d=\"M60 80 C72 78 80 70 83 60 C70 60 62 68 60 80 Z\" fill=\"#3FA034\"/>\n  <g><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(0 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(30 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(60 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(90 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(120 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(150 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(180 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(210 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(240 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(270 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(300 60 62)\" fill=\"url(#pg)\"/><ellipse cx=\"60\" cy=\"14\" rx=\"8.5\" ry=\"19\" transform=\"rotate(330 60 62)\" fill=\"url(#pg)\"/></g>\n  <circle cx=\"60\" cy=\"62\" r=\"22\" fill=\"url(#bg)\"/>\n  <g><circle cx=\"48.0\" cy=\"50.0\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"55.5\" cy=\"50.0\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"63.0\" cy=\"50.0\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"70.5\" cy=\"50.0\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"51.5\" cy=\"57.2\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"59.0\" cy=\"57.2\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"66.5\" cy=\"57.2\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"74.0\" cy=\"57.2\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"48.0\" cy=\"64.4\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"55.5\" cy=\"64.4\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"63.0\" cy=\"64.4\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"70.5\" cy=\"64.4\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"51.5\" cy=\"71.6\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"59.0\" cy=\"71.6\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"66.5\" cy=\"71.6\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/><circle cx=\"74.0\" cy=\"71.6\" r=\"2.3\" fill=\"#4A2A12\" opacity=\".75\"/></g>\n</g></svg>"}, {"key": "granada", "name": "Гранат", "es": "La Granada", "min": 3600, "max": 5000, "bonus": 30, "c1": "#F0416C", "c2": "#8F0E2C", "soft": "#FFE1E8", "ink": "#8A0F2B", "perks": ["+30% опыта за все задания", "Сундук раз в день: 40–80 флагов", "×2 к награде за задания дня", "Гранатовая рамка, титул «¡Maestra!» и значок"], "svg": "<svg viewBox=\"0 0 120 120\"><g>\n  <ellipse cx=\"60\" cy=\"102\" rx=\"30\" ry=\"8\" fill=\"#2B1B10\" opacity=\".10\"/>\n  <path d=\"M48 34 L50 18 L56 26 L60 12 L64 26 L70 18 L72 34 Z\" fill=\"#A61233\"/>\n  <path d=\"M60 34 C92 34 98 62 96 76 C94 96 78 102 60 102 C42 102 26 96 24 76 C22 62 28 34 60 34 Z\" fill=\"url(#rg)\"/>\n  <path d=\"M46 46 C38 52 34 62 35 72\" stroke=\"#fff\" stroke-width=\"5\" opacity=\".22\" fill=\"none\" stroke-linecap=\"round\"/>\n  <g>\n    <circle cx=\"62\" cy=\"66\" r=\"15\" fill=\"#FFE1E8\" opacity=\".94\"/>\n    <circle cx=\"56\" cy=\"62\" r=\"4\" fill=\"#B0123A\"/><circle cx=\"66\" cy=\"60\" r=\"4\" fill=\"#C2183F\"/>\n    <circle cx=\"62\" cy=\"69\" r=\"4.4\" fill=\"#A61233\"/><circle cx=\"69\" cy=\"70\" r=\"3.8\" fill=\"#C2183F\"/>\n    <circle cx=\"56\" cy=\"72\" r=\"3.4\" fill=\"#C2183F\"/>\n    <circle cx=\"56\" cy=\"61\" r=\"1.3\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"61\" cy=\"68\" r=\"1.4\" fill=\"#fff\" opacity=\".6\"/>\n  </g>\n  <g>\n    <circle cx=\"86\" cy=\"42\" r=\"3\" fill=\"#fff\" opacity=\".7\"/>\n    <circle cx=\"94\" cy=\"58\" r=\"2\" fill=\"#fff\" opacity=\".55\"/>\n    <circle cx=\"30\" cy=\"44\" r=\"2.4\" fill=\"#fff\" opacity=\".55\"/>\n  </g>\n</g></svg>"}];
+
+
+  function leagueInfo(){
+    var idx = 0;
+    for (var i = 0; i < LEAGUES.length; i++) { if (S.xp >= LEAGUES[i].min) idx = i; }
+    var L = LEAGUES[idx], next = LEAGUES[idx + 1] || null;
+    var need = L.max - L.min, cur = Math.min(need, S.xp - L.min);
+    return { idx: idx, L: L, cur: cur, need: need, next: next, left: next ? Math.max(0, next.min - S.xp) : 0 };
+  }
+
+  function renderLeagues(){
+    var li = leagueInfo();
+    var vi = li.idx;
+    if (ui.lg) {
+      for (var k = 0; k < LEAGUES.length; k++) if (LEAGUES[k].key === ui.lg) vi = k;
+    }
+    var L = LEAGUES[vi];
+    var isCur = vi === li.idx;
+    var html = pagebar('🌿 Лиги', 'home');
+    html += '<div class="lg-card" style="--c1:' + L.c1 + ';--c2:' + L.c2 + ';--soft:' + L.soft + ';--ink:' + L.ink + '">';
+    html += '<div class="lg-hero"><div class="lg-glow"></div>';
+    html += '<div class="lg-emb">' + L.svg + '</div>';
+    html += '<div class="lg-lvl">' + (vi + 1) + ' ступень · из ' + LEAGUES.length + '</div>';
+    html += '<div class="lg-nm">' + L.name + '</div><div class="lg-es">' + L.es + '</div></div>';
+    if (isCur) {
+      html += '<div class="lg-prog"><div class="lg-prow"><span>Опыт лиги</span><b>' + li.cur + ' / ' + li.need + '</b></div>' +
+        '<div class="lg-bar"><i style="width:' + Math.round(li.cur / li.need * 100) + '%"></i></div>' +
+        '<div class="lg-hint">' + (li.next ? 'Ещё +' + li.left + ' опыта до лиги «' + li.next.name + '»' : 'Ты на последней ступени 🏆') + '</div></div>';
+    } else if (vi > li.idx) {
+      html += '<div class="lg-lock">Откроется на ' + L.min + ' опыта · у тебя ' + S.xp + '</div>';
+    } else {
+      html += '<div class="lg-done">Ступень пройдена ✓</div>';
+    }
+    html += '<div class="lg-perks"><div class="lg-pt">Что даёт лига</div>';
+    L.perks.forEach(function(p){ html += '<div class="lg-perk"><i></i><span>' + p + '</span></div>'; });
+    html += '</div></div>';
+    var nx = LEAGUES[vi + 1];
+    if (nx) {
+      html += '<div class="lg-nextcard" style="--c1:' + nx.c1 + ';--c2:' + nx.c2 + ';--soft:' + nx.soft + '"><div class="lg-nextemb">' + nx.svg + '</div>' +
+        '<div class="lg-nexttx"><small>Следующая лига</small><b>' + nx.name + ' <i>· ' + nx.es + '</i></b><span>от ' + nx.min + ' опыта</span></div></div>';
+    } else {
+      html += '<div class="lg-nextcard crown" style="--soft:' + L.soft + '"><div class="lg-nexttx"><small>Финал</small><b>Ты на вершине — ¡Enhorabuena!</b><span>Дальше только практика и удовольствие</span></div></div>';
+    }
+    html += '<div class="lg-ladder">';
+    LEAGUES.forEach(function(x, i){
+      var st = i < li.idx ? 'done' : (i === li.idx ? 'on' : 'lock');
+      html += '<button class="lg-step ' + st + (i === vi ? ' sel' : '') + '" style="--c1:' + x.c1 + ';--c2:' + x.c2 + ';--soft:' + x.soft + '" data-act="league-view" data-key="' + x.key + '">' +
+        '<span class="lg-dot">' + (i < li.idx ? '✓' : x.svg) + '</span>' +
+        '<span class="lg-step-nm">' + x.name + '</span></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
   var TABS = [
     { view: 'home', icon: 'house', label: 'Дом' },
     { view: 'letters', icon: 'type', label: 'Буквы' },
@@ -1545,6 +1611,7 @@
     else if (ui.view === 'zoo') html = renderZoo();
     else if (ui.view === 'exam') html = renderExam();
     else if (ui.view === 'diploma') html = renderDiploma();
+    else if (ui.view === 'leagues') html = renderLeagues();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -1558,6 +1625,7 @@
         icon(t.icon) + '<span>' + t.label + '</span></button>';
     }).join('');
     window.scrollTo(0, 0);
+    if (S._lgUp) { var lgName = S._lgUp; S._lgUp = null; save(); toast('🌿 Новая лига: ' + lgName + '!'); }
   }
 
   function go(view){
@@ -1581,6 +1649,7 @@
     if (view === 'flagquiz') ui.flagsQ = null;
     if (view === 'family') ui.fam = null;
     if (view === 'exam') ui.exam = null;
+    if (view === 'leagues') ui.lg = null;
     ui.view = view;
     render();
   }
@@ -2035,6 +2104,7 @@
       if (lo.id === LM.id) {
         ui.lmSolved = true;
         if (!S.landmarks) S.landmarks = {};
+    if (S.lg === undefined) S.lg = null;
     if (!S.memWin) S.memWin = {};
     if (!S.listen) S.listen = {};
     if (!S.phrases) S.phrases = {};
@@ -2374,6 +2444,7 @@
     }
     if (act === 'word-next') { ui.word = null; render(); return; }
 
+    if (act === 'league-view') { ui.lg = el.dataset.key; render(); return; }
     if (act === 'quiz-start') { startQuiz(); return; }
     if (act === 'quiz-hint') {
       var q = ui.quiz;
