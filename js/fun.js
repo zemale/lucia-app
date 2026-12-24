@@ -102,3 +102,18 @@ var ROOM_ITEMS = [
   { id: 'pisci', emoji: '🎾', name: 'Juguete', ru: 'игрушка', price: 3 },
   { id: 'cuadro', emoji: '🖼️', name: 'Cuadro', ru: 'картина', price: 6 }
 ];
+
+var LANDMARKS = [
+  { id: 'sagrada', img: 'img/landmarks/sagrada.jpg', name: 'Sagrada Família', ru: 'Саграда Фамилия', cityRu: 'Барселона', hint: 'Собор Гауди, который строят больше 140 лет' },
+  { id: 'guell', img: 'img/landmarks/guell.jpg', name: 'Park Güell', ru: 'Парк Гуэль', cityRu: 'Барселона', hint: 'Сказочный парк с мозаикой и ящерицей' },
+  { id: 'alhambra', img: 'img/landmarks/alhambra.jpg', name: 'Alhambra', ru: 'Альгамбра', cityRu: 'Гранада', hint: 'Дворец-крепость мавров с резными арками' },
+  { id: 'plazamayor', img: 'img/landmarks/plazamayor.jpg', name: 'Plaza Mayor', ru: 'Пласа Майор', cityRu: 'Мадрид', hint: 'Главная площадь с арками и балконами' },
+  { id: 'mezquita', img: 'img/landmarks/mezquita.jpg', name: 'Mezquita de Córdoba', ru: 'Мескита в Кордове', cityRu: 'Кордова', hint: 'Собор с сотнями красно-белых арок' },
+  { id: 'plazasevilla', img: 'img/landmarks/plazasevilla.jpg', name: 'Plaza de España', ru: 'Площадь Испании', cityRu: 'Севилья', hint: 'Площадь с каналами и мостиками' },
+  { id: 'acueducto', img: 'img/landmarks/acueducto.jpg', name: 'Acueducto de Segovia', ru: 'Акведук Сеговии', cityRu: 'Сеговия', hint: 'Древний водопровод из каменных блоков без раствора' },
+  { id: 'artes', img: 'img/landmarks/artes.jpg', name: 'Ciudad de las Artes y las Ciencias', ru: 'Город искусств и наук', cityRu: 'Валенсия', hint: 'Футуристические белые здания у воды' },
+  { id: 'puentenuevo', img: 'img/landmarks/puentenuevo.jpg', name: 'Puente Nuevo', ru: 'Пуэнте Нуэво', cityRu: 'Ронда', hint: 'Мост над глубоким ущельем' },
+  { id: 'guggenheim', img: 'img/landmarks/guggenheim.jpg', name: 'Museo Guggenheim', ru: 'Музей Гуггенхайма', cityRu: 'Бильбао', hint: 'Музей из блестящих изогнутых пластин' },
+  { id: 'santiago', img: 'img/landmarks/santiago.jpg', name: 'Catedral de Santiago', ru: 'Собор Сантьяго', cityRu: 'Сантьяго-де-Компостела', hint: 'Конечная точка пути паломников' },
+  { id: 'teide', img: 'img/landmarks/teide.jpg', name: 'Teide', ru: 'Вулкан Тейде', cityRu: 'Тенерифе', hint: 'Самая высокая гора Испании' }
+];

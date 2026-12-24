@@ -21,7 +21,7 @@
   }
   function load(){ try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return s; } catch(e){} return null; }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
-  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [], cooked: {}, songs: {}, acc: {}, worn: null, house: {} }; }
+  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [], cooked: {}, songs: {}, acc: {}, worn: null, house: {}, landmarks: {} }; }
 
   function petDef(id){ for (var i = 0; i < PETS.length; i++) if (PETS[i].id === id) return PETS[i]; return null; }
   function foodDef(id){ for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === id) return FOODS[i]; return null; }
@@ -177,6 +177,11 @@
     html += '<button class="mapbtn" data-act="go" data-view="house">' +
       '<span class="mapbtn-ic">🏠</span>' +
       '<span class="mapbtn-tx"><b>Домик питомца</b><small>укрась комнатку для своих питомцев · ' + roomCnt + ' из ' + ROOM_ITEMS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    var lmCnt = Object.keys(S.landmarks || {}).length;
+    html += '<button class="mapbtn" data-act="go" data-view="landmarks">' +
+      '<span class="mapbtn-ic">📸</span>' +
+      '<span class="mapbtn-tx"><b>Достопримечательности</b><small>угадай место по фото · ' + lmCnt + ' из ' + LANDMARKS.length + '</small></span>' +
       icon('chevron-right') + '</button>';
     html += '<button class="mapbtn statsbtn" data-act="go" data-view="stats">' +
       '<span class="mapbtn-ic">' + icon('trophy') + '</span>' +
@@ -846,6 +851,18 @@
 
   // ---------- extras: kitchen, songs, ask, house ----------
   function recipeById(id){ for (var i = 0; i < RECIPES.length; i++) if (RECIPES[i].id === id) return RECIPES[i]; return null; }
+  function landmarkById(id){ for (var i = 0; i < LANDMARKS.length; i++) if (LANDMARKS[i].id === id) return LANDMARKS[i]; return null; }
+  function lmOptions(idx){
+    var n = LANDMARKS.length, L = LANDMARKS[idx], ids = {}, list = [L];
+    ids[L.id] = 1;
+    for (var k = 1; list.length < 4 && k < n; k++) {
+      var cand = LANDMARKS[(idx + k * 3 + 1) % n];
+      if (!ids[cand.id]) { ids[cand.id] = 1; list.push(cand); }
+    }
+    var out = [], order = [2, 0, 3, 1];
+    for (var j = 0; j < 4; j++) out.push(list[(order[j] + idx) % 4]);
+    return out;
+  }
   function songById(id){ for (var i = 0; i < SONGS.length; i++) if (SONGS[i].id === id) return SONGS[i]; return null; }
   function accById(id){ for (var i = 0; i < ACCESSORIES.length; i++) if (ACCESSORIES[i].id === id) return ACCESSORIES[i]; return null; }
   function roomById(id){ for (var i = 0; i < ROOM_ITEMS.length; i++) if (ROOM_ITEMS[i].id === id) return ROOM_ITEMS[i]; return null; }
@@ -953,6 +970,44 @@
     return html;
   }
 
+  function renderLandmarks(){
+    var html = pagebar('Достопримечательности', 'home');
+    if (ui.lm !== null && ui.lm !== undefined) {
+      var L = LANDMARKS[ui.lm];
+      if (!L) { ui.lm = null; return renderLandmarks(); }
+      var opts = lmOptions(ui.lm);
+      var solved = !!ui.lmSolved;
+      html += '<div class="card lm-card"><div class="lm-pic"><img src="' + L.img + '" alt="' + escAttr(L.ru) + '"></div>';
+      html += '<div class="lm-q">Что это за место?</div><div class="lm-opts">';
+      opts.forEach(function(o, i){
+        var cls = 'lm-opt';
+        if (ui.lmWrong && ui.lmWrong.indexOf(i) >= 0) cls += ' bad';
+        if (solved && o.id === L.id) cls += ' ok';
+        html += '<button class="' + cls + '" data-act="lm-ans" data-i="' + i + '"' + ((solved || (ui.lmWrong && ui.lmWrong.indexOf(i) >= 0)) ? ' disabled' : '') + '>' + o.ru + '</button>';
+      });
+      html += '</div>';
+      if (solved) {
+        html += '<div class="lm-fact"><b>' + L.name + '</b> — ' + L.hint + '. Город: ' + L.cityRu + '.</div>';
+        html += '<button class="btn btn-primary" data-act="lm-next">' + ((ui.lm + 1 >= LANDMARKS.length) ? 'Готово' : 'Следующее место →') + '</button>';
+      } else {
+        html += '<div class="lm-hint">Посмотри на фото и выбери название. Ошибки не страшны — попробуй ещё.</div>';
+      }
+      html += '<button class="btn btn-soft" data-act="lm-back">К списку</button></div>';
+      return html;
+    }
+    var doneCnt = Object.keys(S.landmarks || {}).length;
+    html += '<div class="lead">12 самых известных мест Испании. Угадай достопримечательность по фото — за каждую верную +2 флага. Пройдено ' + doneCnt + ' из ' + LANDMARKS.length + '.</div>';
+    html += '<div class="lmgrid">';
+    LANDMARKS.forEach(function(L, i){
+      var done = !!(S.landmarks && S.landmarks[L.id]);
+      html += '<button class="card lmcard' + (done ? ' done' : '') + '" data-act="lm-open" data-i="' + i + '">' +
+        '<img src="' + L.img + '" alt="' + escAttr(L.ru) + '">' +
+        '<span class="lmtx"><b>' + (done ? L.ru : 'Что это?') + '</b><small>' + (done ? L.cityRu : 'угадай место') + '</small></span></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
   function renderHouse(){
     var html = pagebar('Домик питомца', 'home');
     var ids = Object.keys(S.pets || {});
@@ -1038,6 +1093,7 @@
     else if (ui.view === 'songs') html = renderSongs();
     else if (ui.view === 'ask') html = renderAsk();
     else if (ui.view === 'house') html = renderHouse();
+    else if (ui.view === 'landmarks') html = renderLandmarks();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -1065,6 +1121,7 @@
     if (view === 'cocina') ui.recipe = null;
     if (view === 'songs') ui.song = null;
     if (view === 'ask') { ui.askTopic = null; ui.askQ = ''; }
+    if (view === 'landmarks') { ui.lm = null; ui.lmWrong = []; ui.lmSolved = false; }
     ui.view = view;
     render();
   }
@@ -1506,6 +1563,34 @@
       S.flags -= rb.price; if (!S.house) S.house = {}; S.house[rb.id] = true;
       save(); toast(rb.ru + ' — уже в домике!'); render(); return;
     }
+    if (act === 'lm-open') {
+      ui.lm = parseInt(el.dataset.i, 10) || 0; ui.lmWrong = []; ui.lmSolved = false; render(); return;
+    }
+    if (act === 'lm-back') { ui.lm = null; ui.lmWrong = []; ui.lmSolved = false; render(); return; }
+    if (act === 'lm-ans') {
+      if (ui.lm === null || ui.lm === undefined || ui.lmSolved) return;
+      var LM = LANDMARKS[ui.lm]; if (!LM) return;
+      var li = parseInt(el.dataset.i, 10);
+      var lo = lmOptions(ui.lm)[li];
+      if (!lo) return;
+      if (lo.id === LM.id) {
+        ui.lmSolved = true;
+        if (!S.landmarks) S.landmarks = {};
+        if (!S.landmarks[LM.id]) { S.landmarks[LM.id] = true; addFlags(2); addXp(4); save(); toast('Верно! +2 флага'); }
+        else { save(); toast('Верно!'); }
+        render();
+      } else {
+        if (!ui.lmWrong) ui.lmWrong = [];
+        if (ui.lmWrong.indexOf(li) < 0) ui.lmWrong.push(li);
+        render(); toast('Не это место — попробуй ещё');
+      }
+      return;
+    }
+    if (act === 'lm-next') {
+      if (ui.lm === null || ui.lm === undefined) return;
+      if (ui.lm + 1 >= LANDMARKS.length) { ui.lm = null; ui.lmWrong = []; ui.lmSolved = false; render(); return; }
+      ui.lm += 1; ui.lmWrong = []; ui.lmSolved = false; render(); return;
+    }
 
     if (act === 'rd-row') {
       var ri = parseInt(el.dataset.i, 10);
@@ -1846,6 +1931,7 @@
     if (!S.acc) S.acc = {};
     if (S.worn === undefined) S.worn = null;
     if (!S.house) S.house = {};
+    if (!S.landmarks) S.landmarks = {};
     ensureDay();
     render();
     if (bootNotes.length) setTimeout(function(){ toast(bootNotes.join(' · ')); }, 500);

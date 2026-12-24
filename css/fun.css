@@ -45,3 +45,21 @@
 .room-pet svg,.room-pet .cicon{width:44px;height:44px}
 .room-acc{position:absolute;right:-8px;top:-10px;font-size:24px}
 .room-empty{font-size:13px;color:#8A5B0E;font-weight:700}
+/* достопримечательности */
+.lmgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.lmcard{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;border:2px solid transparent;text-align:left}
+.lmcard img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;mask-image:linear-gradient(#000 72%,transparent)}
+.lmtx{display:flex;flex-direction:column;gap:2px;padding:9px 11px 12px}
+.lmtx b{font-size:14px;line-height:1.2;color:var(--ink)}
+.lmtx small{font-size:11px;color:var(--ink-soft);line-height:1.2}
+.lmcard.done{border-color:#8FDCC9;background:#F2FBF8}
+.lm-card{padding:0;overflow:hidden}
+.lm-pic img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.lm-q{font-size:17px;font-weight:800;padding:14px 14px 4px}
+.lm-opts{display:flex;flex-direction:column;gap:8px;padding:8px 14px 4px}
+.lm-opt{background:var(--yellow-soft);border:2px solid transparent;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;color:var(--ink);text-align:left;width:100%}
+.lm-opt.ok{background:#D2F7EE;border-color:#8FDCC9;color:#06483E}
+.lm-opt.bad{opacity:.45;text-decoration:line-through}
+.lm-fact{margin:12px 14px 0;background:#FFF6D9;border-radius:14px;padding:12px;font-size:13px;line-height:1.45;color:#7A5310}
+.lm-hint{font-size:13px;color:var(--ink-soft);padding:10px 14px 0}
+.lm-card .btn{margin:12px 14px 14px;display:block;width:calc(100% - 28px)}
