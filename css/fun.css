@@ -63,3 +63,20 @@
 .lm-fact{margin:12px 14px 0;background:#FFF6D9;border-radius:14px;padding:12px;font-size:13px;line-height:1.45;color:#7A5310}
 .lm-hint{font-size:13px;color:var(--ink-soft);padding:10px 14px 0}
 .lm-card .btn{margin:12px 14px 14px;display:block;width:calc(100% - 28px)}
+/* мемори */
+.memgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.memcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;aspect-ratio:1/1;border-radius:18px;background:#FFB800;box-shadow:0 4px 0 rgba(133,72,0,.15);padding:6px;text-align:center}
+.memcard .mem-emo{font-size:30px;line-height:1.1}
+.memcard small{font-size:10px;font-weight:700;color:#5A3400;line-height:1.1}
+.memcard.open,.memcard.done{background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.memcard.done{opacity:.75}
+/* аудирование */
+.listen-card{text-align:center;padding:18px 14px;margin-top:10px}
+.listen-play{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;font-weight:800;font-size:17px;padding:13px 24px;border-radius:100px;box-shadow:0 4px 0 rgba(160,50,0,.35)}
+.listen-play svg{width:20px;height:20px}
+.listen-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.listen-opt{font-size:42px;line-height:1;padding:14px 0;border-radius:18px;background:var(--yellow-soft);border:2px solid transparent;text-align:center}
+.listen-opt.bad{opacity:.4}
+.listen-res{margin-top:14px;font-size:15px;line-height:1.4;color:#06483E;background:#D2F7EE;border-radius:14px;padding:12px}
+.listen-res b{display:block;font-size:17px;margin-top:2px}
+.listen-card .btn{margin-top:14px;width:100%}

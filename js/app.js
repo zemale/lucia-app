@@ -178,6 +178,14 @@
       '<span class="mapbtn-ic">🏠</span>' +
       '<span class="mapbtn-tx"><b>Домик питомца</b><small>укрась комнатку для своих питомцев · ' + roomCnt + ' из ' + ROOM_ITEMS.length + '</small></span>' +
       icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="memory">' +
+      '<span class="mapbtn-ic">🧠</span>' +
+      '<span class="mapbtn-tx"><b>Мемори</b><small>найди пары карточек с испанскими словами · побед: ' + Object.keys(S.memWin || {}).length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="listen">' +
+      '<span class="mapbtn-ic">🎧</span>' +
+      '<span class="mapbtn-tx"><b>Аудирование</b><small>услышь фразу и выбери картинку · ' + Object.keys(S.listen || {}).length + ' из ' + LISTEN_ITEMS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
     var lmCnt = Object.keys(S.landmarks || {}).length;
     html += '<button class="mapbtn" data-act="go" data-view="landmarks">' +
       '<span class="mapbtn-ic">📸</span>' +
@@ -970,6 +978,76 @@
     return html;
   }
 
+  // ---------- Мемори ----------
+  function memNewRound(){
+    var pool = MEM_WORDS.slice(); shuffle(pool);
+    var pick = pool.slice(0, 6);
+    var cards = [];
+    pick.forEach(function(w, i){ cards.push({ pid: i, emoji: w.emoji, es: w.es, ru: w.ru }); cards.push({ pid: i, emoji: w.emoji, es: w.es, ru: w.ru }); });
+    shuffle(cards);
+    ui.mem = { cards: cards, open: [], found: {}, moves: 0, busy: false, done: false, gained: 0 };
+  }
+  function renderMemory(){
+    if (!ui.mem) memNewRound();
+    var M = ui.mem;
+    var html = pagebar('🧠 Мемори', 'home');
+    html += '<div class="lead">Открывай по две карточки и находи пары: картинка + испанское слово. Найди все 6 пар. Ходов: ' + M.moves + '</div>';
+    html += '<div class="memgrid">';
+    M.cards.forEach(function(c, i){
+      var op = M.open.indexOf(i) >= 0;
+      var done = !!M.found[c.pid];
+      if (done) html += '<div class="memcard done"><span class="mem-emo">' + c.emoji + '</span><small>' + c.es + '</small></div>';
+      else if (op) html += '<button class="memcard open" data-act="mem-flip" data-i="' + i + '"><span class="mem-emo">' + c.emoji + '</span><small>' + c.es + '</small></button>';
+      else html += '<button class="memcard" data-act="mem-flip" data-i="' + i + '"><span class="mem-emo">❓</span></button>';
+    });
+    html += '</div>';
+    if (M.done) {
+      html += '<div class="card rec-hero"><div class="rec-emo">🎉</div><h2>Все пары найдены!</h2><div class="rec-ru">Ходов: ' + M.moves + ' · +' + M.gained + ' флагов</div>' +
+        '<button class="btn btn-primary" data-act="mem-new">Ещё круг</button></div>';
+    }
+    return html;
+  }
+
+  // ---------- Аудирование ----------
+  function listenOpts(idx){
+    var it = LISTEN_ITEMS[idx];
+    var all = [it.emoji].concat(it.opts);
+    shuffle(all);
+    return all;
+  }
+  function renderListen(){
+    if (!ui.listen) {
+      var all = LISTEN_ITEMS.map(function(_, i){ return i; });
+      ui.listen = { order: all, pos: 0, opts: null, chosen: null, wrong: [] };
+    }
+    var L = ui.listen;
+    if (L.pos >= L.order.length) {
+      var html = pagebar('🎧 Аудирование', 'home');
+      html += '<div class="card rec-hero"><div class="rec-emo">🏅</div><h2>Ты прослушала все фразы!</h2><div class="rec-ru">Пройдено: ' + LISTEN_ITEMS.length + ' из ' + LISTEN_ITEMS.length + '</div>' +
+        '<button class="btn btn-primary" data-act="listen-restart">Ещё раз</button></div>';
+      return html;
+    }
+    var idx = L.order[L.pos];
+    var it = LISTEN_ITEMS[idx];
+    if (!L.opts) L.opts = listenOpts(idx);
+    var html = pagebar('🎧 Аудирование', 'home');
+    html += '<div class="lead">Нажми «Послушать» и выбери картинку, которая подходит к фразе. ' + (L.pos + 1) + ' из ' + L.order.length + '.</div>';
+    html += '<div class="card listen-card"><button class="listen-play" data-act="speak" data-text="' + escAttr(it.es) + '">' + icon('volume-2') + '<span>Послушать</span></button>';
+    if (L.chosen === 'ok') {
+      html += '<div class="listen-res ok">Верно! <b>' + it.es + '</b> — ' + it.ru + '</div>';
+      html += '<button class="btn btn-primary" data-act="listen-next">' + (L.pos + 1 >= L.order.length ? 'Готово' : 'Дальше →') + '</button>';
+    } else {
+      html += '<div class="listen-opts">';
+      L.opts.forEach(function(em, i){
+        var bad = L.wrong.indexOf(i) >= 0;
+        html += '<button class="listen-opt' + (bad ? ' bad' : '') + '" data-act="listen-ans" data-em="' + em + '">' + em + '</button>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
   function renderLandmarks(){
     var html = pagebar('Достопримечательности', 'home');
     if (ui.lm !== null && ui.lm !== undefined) {
@@ -1094,6 +1172,8 @@
     else if (ui.view === 'ask') html = renderAsk();
     else if (ui.view === 'house') html = renderHouse();
     else if (ui.view === 'landmarks') html = renderLandmarks();
+    else if (ui.view === 'memory') html = renderMemory();
+    else if (ui.view === 'listen') html = renderListen();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -1122,6 +1202,8 @@
     if (view === 'songs') ui.song = null;
     if (view === 'ask') { ui.askTopic = null; ui.askQ = ''; }
     if (view === 'landmarks') { ui.lm = null; ui.lmWrong = []; ui.lmSolved = false; }
+    if (view === 'memory') ui.mem = null;
+    if (view === 'listen') ui.listen = null;
     ui.view = view;
     render();
   }
@@ -1576,6 +1658,8 @@
       if (lo.id === LM.id) {
         ui.lmSolved = true;
         if (!S.landmarks) S.landmarks = {};
+    if (!S.memWin) S.memWin = {};
+    if (!S.listen) S.listen = {};
         if (!S.landmarks[LM.id]) { S.landmarks[LM.id] = true; addFlags(2); addXp(4); save(); toast('Верно! +2 флага'); }
         else { save(); toast('Верно!'); }
         render();
@@ -1591,6 +1675,57 @@
       if (ui.lm + 1 >= LANDMARKS.length) { ui.lm = null; ui.lmWrong = []; ui.lmSolved = false; render(); return; }
       ui.lm += 1; ui.lmWrong = []; ui.lmSolved = false; render(); return;
     }
+
+    if (act === 'mem-flip') {
+      var M = ui.mem; if (!M || M.done || M.busy) return;
+      var ci = parseInt(el.dataset.i, 10);
+      if (M.open.indexOf(ci) >= 0) return;
+      if (M.found[M.cards[ci].pid]) return;
+      M.open.push(ci);
+      if (M.open.length === 2) {
+        M.moves += 1; M.busy = true;
+        var a = M.cards[M.open[0]], b = M.cards[M.open[1]];
+        if (a.pid === b.pid) {
+          M.found[a.pid] = true; M.open = []; M.busy = false;
+          if (Object.keys(M.found).length === 6) {
+            M.done = true;
+            if (!S.memWin) S.memWin = {};
+            var key = todayStr();
+            S.memWin[key] = (S.memWin[key] || 0) + 1;
+            var gain = 4; M.gained = gain; addFlags(gain); addXp(6); save(); toast('Все пары! +4 флага');
+          }
+          render();
+        } else {
+          render();
+          setTimeout(function(){ if (ui.mem === M) { M.open = []; M.busy = false; render(); } }, 800);
+        }
+      } else render();
+      return;
+    }
+    if (act === 'mem-new') { ui.mem = null; render(); return; }
+    if (act === 'listen-ans') {
+      var L = ui.listen; if (!L || L.chosen) return;
+      var li = L.order[L.pos]; var item = LISTEN_ITEMS[li];
+      var picked = el.dataset.em;
+      if (picked === item.emoji) {
+        L.chosen = 'ok';
+        if (!S.listen) S.listen = {};
+        if (!S.listen[item.es]) { S.listen[item.es] = true; addFlags(1); addXp(3); save(); toast('Верно! +1 флаг'); }
+        else { save(); toast('Верно!'); }
+        render();
+      } else {
+        if (!L.wrong) L.wrong = [];
+        if (L.wrong.indexOf(L.opts.indexOf(picked)) < 0) L.wrong.push(L.opts.indexOf(picked));
+        render(); toast('Не эта картинка — послушай ещё');
+      }
+      return;
+    }
+    if (act === 'listen-next') {
+      var LN2 = ui.listen; if (!LN2) return;
+      LN2.pos += 1; LN2.opts = null; LN2.chosen = null; LN2.wrong = [];
+      render(); return;
+    }
+    if (act === 'listen-restart') { ui.listen = null; render(); return; }
 
     if (act === 'rd-row') {
       var ri = parseInt(el.dataset.i, 10);
