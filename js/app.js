@@ -194,6 +194,34 @@
       '<span class="mapbtn-ic">💬</span>' +
       '<span class="mapbtn-tx"><b>Диалоги</b><small>в кафе, в аэропорту, знакомство · пройдено: ' + Object.keys(S.dialogs || {}).length + ' из ' + DIALOGS.length + '</small></span>' +
       icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="holidays">' +
+      '<span class="mapbtn-ic">🎉</span>' +
+      '<span class="mapbtn-tx"><b>Праздники</b><small>Томатина, День мёртвых, Фальяс, Рождество · прочитано: ' + Object.keys(S.holidays || {}).length + ' из ' + HOLIDAYS.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="flagquiz">' +
+      '<span class="mapbtn-ic">🏳️</span>' +
+      '<span class="mapbtn-tx"><b>Флаги стран</b><small>угадай страну по флагу · выучено: ' + Object.keys(S.flagQuiz || {}).length + ' из ' + FLAGDATA.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="family">' +
+      '<span class="mapbtn-ic">👨‍👩‍👧</span>' +
+      '<span class="mapbtn-tx"><b>Семья</b><small>карточки родни по-испански · ' + Object.keys(S.family || {}).length + ' из ' + FAMILY.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="clothes">' +
+      '<span class="mapbtn-ic">💃</span>' +
+      '<span class="mapbtn-tx"><b>Испанская одежда</b><small>платье фламенко, мантилья, веер · ' + Object.keys(S.clothes || {}).length + ' из ' + CLOTHES.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="zoo">' +
+      '<span class="mapbtn-ic">🦁</span>' +
+      '<span class="mapbtn-tx"><b>Зоопарк</b><small>звери по-испански и как они говорят · ' + Object.keys(S.zoo || {}).length + ' из ' + ZOO.length + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="exam">' +
+      '<span class="mapbtn-ic">📝</span>' +
+      '<span class="mapbtn-tx"><b>Экзамен</b><small>12 вопросов из всего, что ты выучила' + (S.examBest ? ' · лучший: ' + S.examBest + '/12' : '') + '</small></span>' +
+      icon('chevron-right') + '</button>';
+    html += '<button class="mapbtn" data-act="go" data-view="diploma">' +
+      '<span class="mapbtn-ic">🎓</span>' +
+      '<span class="mapbtn-tx"><b>Диплом</b><small>твои достижения и прогресс</small></span>' +
+      icon('chevron-right') + '</button>';
     var lmCnt = Object.keys(S.landmarks || {}).length;
     html += '<button class="mapbtn" data-act="go" data-view="landmarks">' +
       '<span class="mapbtn-ic">📸</span>' +
@@ -986,6 +1014,249 @@
     return html;
   }
 
+  // ---------- Праздники ----------
+  function holById(id){ for (var i = 0; i < HOLIDAYS.length; i++) if (HOLIDAYS[i].id === id) return HOLIDAYS[i]; return null; }
+  function renderHolidays(){
+    var html = pagebar('🎉 Праздники', 'home');
+    if (!ui.hol) {
+      html += '<div class="lead">Испанские праздники — шумно, ярко и вкусно. Выбери один и прочитай.</div><div class="dlg-list">';
+      HOLIDAYS.forEach(function(h){
+        var done = !!(S.holidays && S.holidays[h.id]);
+        html += '<button class="mapbtn dlg-row' + (done ? ' done' : '') + '" data-act="hol-open" data-id="' + h.id + '">' +
+          '<span class="mapbtn-ic">' + h.emoji + '</span>' +
+          '<span class="mapbtn-tx"><b>' + h.title + '</b><small>' + h.ru + ' · ' + h.when + (done ? ' · прочитан' : '') + '</small></span>' +
+          icon('chevron-right') + '</button>';
+      });
+      html += '</div>';
+      return html;
+    }
+    var H = holById(ui.hol); if (!H) { ui.hol = null; return renderHolidays(); }
+    html += '<div class="lead">' + H.ru + ' · ' + H.place + ' · ' + H.when + '</div>';
+    html += '<div class="card hol-card">';
+    H.lines.forEach(function(l){ html += '<div class="hol-line">' + l + '</div>'; });
+    html += '<div class="phr-bank hol-words">';
+    H.words.forEach(function(w){
+      html += '<button class="phr-word" data-act="speak" data-text="' + escAttr(w[0]) + '">' + w[0] + ' · <small>' + w[1] + '</small></button>';
+    });
+    html += '</div>';
+    html += '<div class="hol-q"><b>' + H.quiz.q + '</b><div class="dlg-opts">';
+    H.quiz.opts.forEach(function(o, i){
+      var cls = '', dis = '';
+      if (ui.holAns !== null && ui.holAns !== undefined) {
+        dis = ' disabled';
+        if (i === H.quiz.ok) cls = ' ok';
+        else if (i === ui.holAns) cls = ' bad';
+      }
+      html += '<button class="dlg-opt' + cls + '" data-act="hol-ans" data-i="' + i + '"' + dis + '><span>' + o + '</span></button>';
+    });
+    html += '</div></div>';
+    if (ui.holAns !== null && ui.holAns !== undefined) {
+      if (ui.holAns === H.quiz.ok) html += '<div class="phr-res ok">Верно! Праздник прочитан +3 флага</div>';
+      else html += '<div class="phr-res bad">Пока не то — попробуй ещё раз</div>';
+    }
+    html += '<div class="phr-btns"><button class="btn btn-ghost" data-act="hol-back">К праздникам</button></div>';
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- Флаги ----------
+  function flagOpts(id){
+    var ids = FLAGDATA.map(function(f){ return f.id; });
+    var others = shuffle(ids.filter(function(x){ return x !== id; })).slice(0, 3);
+    others.push(id); shuffle(others);
+    return others;
+  }
+  function renderFlagQuiz(){
+    if (!ui.flagsQ) {
+      ui.flagsQ = { pos: 0, order: shuffle(FLAGDATA.map(function(_, i){ return i; })), opts: null, chosen: null };
+    }
+    var F = ui.flagsQ;
+    var html = pagebar('🏳️ Флаги стран', 'home');
+    if (F.pos >= F.order.length) {
+      html += '<div class="card rec-hero"><div class="rec-emo">🏳️</div><h2>Все флаги выучены!</h2>' +
+        '<div class="rec-ru">Стран: ' + FLAGDATA.length + '</div>' +
+        '<button class="btn btn-primary" data-act="flag-restart">Ещё раз</button></div>';
+      return html;
+    }
+    var f = FLAGDATA[F.order[F.pos]];
+    if (!F.opts) F.opts = flagOpts(f.id);
+    html += '<div class="lead">Чей это флаг? ' + (F.pos + 1) + ' из ' + F.order.length + '.</div>';
+    html += '<div class="card flag-card"><div class="flag-big">' + f.flag + '</div>';
+    if (F.chosen !== null) {
+      if (F.chosen === f.id) {
+        html += '<div class="phr-res ok">Да! Это ' + f.name + '.</div>';
+        html += '<div class="phr-btns"><button class="btn btn-primary" data-act="flag-next">' + (F.pos + 1 >= F.order.length ? 'Готово' : 'Дальше →') + '</button></div>';
+      } else {
+        html += '<div class="phr-res bad">Не угадала — это ' + f.name + '. Попробуй ещё?</div>';
+        html += '<div class="phr-btns"><button class="btn btn-primary" data-act="flag-next">Дальше →</button></div>';
+      }
+    } else {
+      html += '<div class="dlg-opts">';
+      F.opts.forEach(function(oid){
+        var o = null; for (var i = 0; i < FLAGDATA.length; i++) if (FLAGDATA[i].id === oid) o = FLAGDATA[i];
+        html += '<button class="dlg-opt" data-act="flag-ans" data-id="' + oid + '"><span>' + o.name + '</span></button>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- Семья ----------
+  function renderFamily(){
+    if (!ui.fam) {
+      ui.fam = { pos: 0, order: shuffle(FAMILY.map(function(_, i){ return i; })), shown: false };
+    }
+    var Fm = ui.fam;
+    var html = pagebar('👨‍👩‍👧 Семья', 'home');
+    if (Fm.pos >= Fm.order.length) {
+      html += '<div class="card rec-hero"><div class="rec-emo">👨‍👩‍👧</div><h2>Вся семья на месте!</h2>' +
+        '<div class="rec-ru">Слов: ' + FAMILY.length + '</div>' +
+        '<button class="btn btn-primary" data-act="fam-restart">Ещё раз</button></div>';
+      return html;
+    }
+    var it = FAMILY[Fm.order[Fm.pos]];
+    html += '<div class="lead">Кто это? ' + (Fm.pos + 1) + ' из ' + Fm.order.length + '.</div>';
+    html += '<div class="card fam-card"><div class="fam-emo">' + it.emoji + '</div>';
+    if (!Fm.shown) {
+      html += '<div class="phr-btns"><button class="btn btn-primary" data-act="fam-show">Показать слово</button></div>';
+    } else {
+      html += '<div class="fam-word">' + it.es + '</div><div class="fam-ru">' + it.ru + '</div>';
+      html += '<div class="phr-btns"><button class="btn btn-primary" data-act="fam-next">' + (Fm.pos + 1 >= Fm.order.length ? 'Готово' : 'Дальше →') + '</button>' +
+        '<button class="btn btn-ghost" data-act="speak" data-text="' + escAttr(it.es) + '">' + icon('volume-2') + '</button></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- Одежда ----------
+  function renderClothes(){
+    var html = pagebar('💃 Испанская одежда', 'home');
+    html += '<div class="lead">Нажми на слово — Люсия его произнесёт. Когда запомнишь, жми «Выучила».</div>';
+    CLOTHES.forEach(function(c, i){
+      var done = !!(S.clothes && S.clothes[i]);
+      html += '<div class="card cl-card' + (done ? ' done' : '') + '">';
+      html += '<div class="cl-head"><span class="cl-emo">' + c.emoji + '</span><div><b>' + c.es + '</b><small>' + c.ru + '</small></div></div>';
+      html += '<div class="cl-note">' + c.note + '</div>';
+      html += '<div class="phr-btns"><button class="btn btn-ghost" data-act="speak" data-text="' + escAttr(c.es) + '">' + icon('volume-2') + '</button>' +
+        '<button class="btn ' + (done ? 'btn-ghost' : 'btn-primary') + '" data-act="cl-learn" data-i="' + i + '">' + (done ? '✓ Выучено' : 'Выучила') + '</button></div>';
+      html += '</div>';
+    });
+    return html;
+  }
+
+  // ---------- Зоопарк ----------
+  function renderZoo(){
+    var html = pagebar('🦁 Зоопарк', 'home');
+    html += '<div class="lead">Звери и их голоса по-испански. Нажми на звук, чтобы услышать.</div>';
+    html += '<div class="zoo-grid">';
+    ZOO.forEach(function(z, i){
+      var done = !!(S.zoo && S.zoo[i]);
+      html += '<button class="card zoo-card' + (done ? ' done' : '') + '" data-act="zoo-say" data-i="' + i + '">' +
+        '<span class="zoo-emo">' + z.emoji + '</span><b>' + z.es + '</b><small>' + z.ru + '</small></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- Экзамен ----------
+  function examOpts(vals, right){
+    var others = vals.filter(function(v){ return v !== right; });
+    shuffle(others);
+    var opts = others.slice(0, 3); opts.push(right); shuffle(opts);
+    return { opts: opts, ok: opts.indexOf(right) };
+  }
+  function examPool(){
+    var pool = [];
+    FAMILY.forEach(function(f){
+      var e = examOpts(FAMILY.map(function(x){ return x.es; }), f.es);
+      pool.push({ q: f.emoji + ' Как по-испански «' + f.ru + '»?', opts: e.opts, ok: e.ok });
+    });
+    ZOO.forEach(function(z){
+      var e = examOpts(ZOO.map(function(x){ return x.es; }), z.es);
+      pool.push({ q: z.emoji + ' Как по-испански «' + z.ru + '»?', opts: e.opts, ok: e.ok });
+    });
+    FLAGDATA.forEach(function(f){
+      var e = examOpts(FLAGDATA.map(function(x){ return x.name; }), f.name);
+      pool.push({ q: 'Чей это флаг? ' + f.flag, opts: e.opts, ok: e.ok });
+    });
+    LANDMARKS.forEach(function(l){
+      var e = examOpts(LANDMARKS.map(function(x){ return x.city; }), l.city);
+      pool.push({ q: 'В каком городе ' + l.ru + '?', opts: e.opts, ok: e.ok });
+    });
+    HOLIDAYS.forEach(function(h){
+      var e = examOpts(HOLIDAYS.map(function(x){ return x.title; }), h.title);
+      pool.push({ q: 'Какой праздник: «' + h.ru + '»?', opts: e.opts, ok: e.ok });
+    });
+    CLOTHES.forEach(function(c){
+      var e = examOpts(CLOTHES.map(function(x){ return x.ru; }), c.ru);
+      pool.push({ q: c.emoji + ' Что такое «' + c.es + '»?', opts: e.opts, ok: e.ok });
+    });
+    return pool;
+  }
+  function renderExam(){
+    if (!ui.exam) {
+      var pool = shuffle(examPool()).slice(0, 12);
+      ui.exam = { qs: pool, pos: 0, chosen: null, score: 0 };
+    }
+    var E = ui.exam;
+    var html = pagebar('📝 Экзамен', 'home');
+    if (E.pos >= E.qs.length) {
+      var best = S.examBest || 0;
+      var rec = E.score > best;
+      if (rec) { S.examBest = E.score; if (E.score >= 10) addFlags(5); else addFlags(2); }
+      save();
+      html += '<div class="card rec-hero"><div class="rec-emo">📝</div><h2>' + E.score + ' из ' + E.qs.length + '</h2>' +
+        '<div class="rec-ru">' + (rec ? (E.score >= 10 ? 'Новый рекорд! +5 флагов' : 'Новый рекорд! +2 флага') : 'Лучший результат: ' + (S.examBest || 0)) + '</div>' +
+        '<button class="btn btn-primary" data-act="exam-restart">Ещё раз</button></div>';
+      return html;
+    }
+    var Q = E.qs[E.pos];
+    html += '<div class="lead">Вопрос ' + (E.pos + 1) + ' из ' + E.qs.length + ' · правильно: ' + E.score + '.</div>';
+    html += '<div class="card exam-card"><div class="exam-q">' + Q.q + '</div>';
+    if (E.chosen !== null) {
+      if (E.chosen === Q.ok) html += '<div class="phr-res ok">Верно!</div>';
+      else html += '<div class="phr-res bad">Правильно: ' + Q.opts[Q.ok] + '</div>';
+      html += '<div class="phr-btns"><button class="btn btn-primary" data-act="exam-next">' + (E.pos + 1 >= E.qs.length ? 'Результат' : 'Дальше →') + '</button></div>';
+    } else {
+      html += '<div class="dlg-opts">';
+      Q.opts.forEach(function(o, i){
+        html += '<button class="dlg-opt" data-act="exam-ans" data-i="' + i + '"><span>' + o + '</span></button>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- Диплом ----------
+  function renderDiploma(){
+    var lv = levelInfo();
+    var html = pagebar('🎓 Диплом', 'home');
+    html += '<div class="card dip-card">';
+    html += '<div class="dip-title">Диплом ученицы</div>';
+    html += '<div class="dip-name">София</div>';
+    html += '<div class="dip-sub">испанский с Люсией · уровень ' + lv.lv + '</div>';
+    html += '<div class="dip-stats">';
+    html += '<div><b>' + S.letters + '</b><span>букв</span></div>';
+    html += '<div><b>' + S.words + '</b><span>слов</span></div>';
+    html += '<div><b>' + S.xp + '</b><span>опыта</span></div>';
+    html += '<div><b>' + S.flags + '</b><span>флагов</span></div>';
+    html += '</div>';
+    html += '<div class="dip-list">';
+    html += '<div><span>Достопримечательности</span><b>' + Object.keys(S.landmarks || {}).length + ' / ' + LANDMARKS.length + '</b></div>';
+    html += '<div><span>Флаги стран</span><b>' + Object.keys(S.flagQuiz || {}).length + ' / ' + FLAGDATA.length + '</b></div>';
+    html += '<div><span>Праздники</span><b>' + Object.keys(S.holidays || {}).length + ' / ' + HOLIDAYS.length + '</b></div>';
+    html += '<div><span>Диалоги</span><b>' + Object.keys(S.dialogs || {}).length + ' / ' + DIALOGS.length + '</b></div>';
+    html += '<div><span>Фразы</span><b>' + Object.keys(S.phrases || {}).length + ' / ' + PHRASES.length + '</b></div>';
+    html += '<div><span>Кухня</span><b>' + Object.keys(S.cooked || {}).length + ' / ' + RECIPES.length + '</b></div>';
+    html += '<div><span>Экзамен</span><b>' + (S.examBest || 0) + ' / 12</b></div>';
+    html += '</div>';
+    html += '<div class="dip-date">Дата: ' + new Date().toLocaleDateString('ru-RU') + '</div>';
+    html += '</div>';
+    return html;
+  }
+
   // ---------- Конструктор фраз ----------
   function phrPool(P){ var arr = P.w.map(function(w, i){ return { w: w, idx: i }; }); shuffle(arr); return arr; }
   function renderPhrases(){
@@ -1267,6 +1538,13 @@
     else if (ui.view === 'listen') html = renderListen();
     else if (ui.view === 'phrases') html = renderPhrases();
     else if (ui.view === 'dialogs') html = renderDialogs();
+    else if (ui.view === 'holidays') html = renderHolidays();
+    else if (ui.view === 'flagquiz') html = renderFlagQuiz();
+    else if (ui.view === 'family') html = renderFamily();
+    else if (ui.view === 'clothes') html = renderClothes();
+    else if (ui.view === 'zoo') html = renderZoo();
+    else if (ui.view === 'exam') html = renderExam();
+    else if (ui.view === 'diploma') html = renderDiploma();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -1299,6 +1577,10 @@
     if (view === 'listen') ui.listen = null;
     if (view === 'phrases') ui.phr = null;
     if (view === 'dialogs') { ui.dlg = null; ui.dlgStep = 0; ui.dlgBad = null; ui.dlgTip = null; }
+    if (view === 'holidays') { ui.hol = null; ui.holAns = null; }
+    if (view === 'flagquiz') ui.flagsQ = null;
+    if (view === 'family') ui.fam = null;
+    if (view === 'exam') ui.exam = null;
     ui.view = view;
     render();
   }
@@ -1757,6 +2039,11 @@
     if (!S.listen) S.listen = {};
     if (!S.phrases) S.phrases = {};
     if (!S.dialogs) S.dialogs = {};
+    if (!S.holidays) S.holidays = {};
+    if (!S.flagQuiz) S.flagQuiz = {};
+    if (!S.family) S.family = {};
+    if (!S.clothes) S.clothes = {};
+    if (!S.zoo) S.zoo = {};
         if (!S.landmarks[LM.id]) { S.landmarks[LM.id] = true; addFlags(2); addXp(4); save(); toast('Верно! +2 флага'); }
         else { save(); toast('Верно!'); }
         render();
@@ -1875,6 +2162,74 @@
       }
       return;
     }
+
+    if (act === 'hol-open') { ui.hol = el.dataset.id; ui.holAns = null; render(); return; }
+    if (act === 'hol-back') { ui.hol = null; ui.holAns = null; render(); return; }
+    if (act === 'hol-ans') {
+      var HH = holById(ui.hol); if (!HH) return;
+      var hi = parseInt(el.dataset.i, 10);
+      ui.holAns = hi;
+      if (hi === HH.quiz.ok && !(S.holidays && S.holidays[HH.id])) {
+        if (!S.holidays) S.holidays = {};
+        S.holidays[HH.id] = true; addFlags(3); addXp(5); save(); toast('Верно! +3 флага');
+      }
+      render(); return;
+    }
+    if (act === 'flag-ans') {
+      var FQ = ui.flagsQ; if (!FQ) return;
+      var fdef = FLAGDATA[FQ.order[FQ.pos]]; if (!fdef) return;
+      var chosen = el.dataset.id;
+      FQ.chosen = chosen;
+      if (chosen === fdef.id) {
+        if (!S.flagQuiz) S.flagQuiz = {};
+        if (!S.flagQuiz[fdef.id]) { S.flagQuiz[fdef.id] = true; addFlags(1); addXp(2); save(); toast('Верно! +1 флаг'); }
+        else save();
+      }
+      render(); return;
+    }
+    if (act === 'flag-next') {
+      var FN = ui.flagsQ; if (!FN) return;
+      FN.pos += 1; FN.opts = null; FN.chosen = null; render(); return;
+    }
+    if (act === 'flag-restart') { ui.flagsQ = null; render(); return; }
+    if (act === 'fam-show') { if (ui.fam) { ui.fam.shown = true;
+      var fit = FAMILY[ui.fam.order[ui.fam.pos]]; if (fit) speak(fit.es); }
+      render(); return; }
+    if (act === 'fam-next') {
+      var FM = ui.fam; if (!FM) return;
+      var it2 = FAMILY[FM.order[FM.pos]];
+      if (!S.family) S.family = {};
+      if (!S.family[FM.order[FM.pos]]) { S.family[FM.order[FM.pos]] = true; addFlags(1); addXp(2); save(); }
+      FM.pos += 1; FM.shown = false; render(); return;
+    }
+    if (act === 'fam-restart') { ui.fam = null; render(); return; }
+    if (act === 'cl-learn') {
+      var ci = parseInt(el.dataset.i, 10);
+      if (!S.clothes) S.clothes = {};
+      if (!S.clothes[ci]) { S.clothes[ci] = true; addFlags(1); addXp(2); save(); toast('Запомнила! +1 флаг'); }
+      render(); return;
+    }
+    if (act === 'zoo-say') {
+      var zi = parseInt(el.dataset.i, 10);
+      var z = ZOO[zi]; if (!z) return;
+      speak(z.sound || z.es);
+      if (!S.zoo) S.zoo = {};
+      if (!S.zoo[zi]) { S.zoo[zi] = true; addFlags(1); addXp(2); save(); }
+      render(); return;
+    }
+    if (act === 'exam-ans') {
+      var EX = ui.exam; if (!EX) return;
+      var ei = parseInt(el.dataset.i, 10);
+      if (EX.chosen !== null) return;
+      EX.chosen = ei;
+      if (ei === EX.qs[EX.pos].ok) EX.score += 1;
+      render(); return;
+    }
+    if (act === 'exam-next') {
+      var EN = ui.exam; if (!EN) return;
+      EN.pos += 1; EN.chosen = null; render(); return;
+    }
+    if (act === 'exam-restart') { ui.exam = null; render(); return; }
 
     if (act === 'rd-row') {
       var ri = parseInt(el.dataset.i, 10);

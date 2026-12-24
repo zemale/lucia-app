@@ -109,3 +109,49 @@
 .dlg-opt small{display:block;font-size:12px;color:#6B7A78;margin-top:2px}
 .dlg-opt.bad{border-color:#E5705C;background:#FFE1DC;opacity:.75}
 .dlg-tip{margin-top:10px;background:#FFF3CD;border-radius:12px;padding:10px;font-size:13px;color:#7A5A00}
+/* праздники */
+.hol-card{padding:14px;margin-top:10px}
+.hol-line{font-size:14px;line-height:1.5;color:#123;margin-bottom:10px}
+.hol-words{margin:12px 0}
+.hol-q{margin-top:10px}
+.hol-q b{display:block;margin-bottom:8px;font-size:14px;color:#06483E}
+/* флаги */
+.flag-card{padding:16px;margin-top:10px;text-align:center}
+.flag-big{font-size:76px;line-height:1.1;margin-bottom:12px}
+.flag-card .dlg-opts{text-align:left}
+/* семья */
+.fam-card{padding:18px;margin-top:10px;text-align:center}
+.fam-emo{font-size:70px;line-height:1.1}
+.fam-word{font-size:24px;font-weight:800;color:#06483E;margin-top:8px}
+.fam-ru{font-size:14px;color:#6B7A78;margin-top:2px}
+.fam-card .phr-btns{justify-content:center}
+/* одежда */
+.cl-card{padding:12px 14px;margin-top:10px}
+.cl-card.done{border-color:#7BD8C8}
+.cl-head{display:flex;gap:10px;align-items:center}
+.cl-emo{font-size:32px}
+.cl-head b{display:block;font-size:16px;color:#06483E}
+.cl-head small{display:block;font-size:13px;color:#6B7A78}
+.cl-note{font-size:13px;line-height:1.45;color:#345;margin-top:8px}
+/* зоопарк */
+.zoo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.zoo-card{padding:12px 8px;text-align:center;border:2px solid var(--line)}
+.zoo-card.done{border-color:#7BD8C8}
+.zoo-emo{display:block;font-size:34px;line-height:1.2}
+.zoo-card b{display:block;font-size:14px;color:#06483E}
+.zoo-card small{display:block;font-size:12px;color:#6B7A78}
+/* экзамен */
+.exam-card{padding:14px;margin-top:10px}
+.exam-q{font-size:17px;font-weight:800;color:#06483E;margin-bottom:12px}
+/* диплом */
+.dip-card{padding:20px;margin-top:10px;text-align:center;border:3px solid #F2C94C;background:#FFFDF3}
+.dip-title{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#A98B2E}
+.dip-name{font-size:30px;font-weight:800;color:#06483E;margin:4px 0}
+.dip-sub{font-size:13px;color:#6B7A78;margin-bottom:14px}
+.dip-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.dip-stats b{display:block;font-size:18px;color:#06483E}
+.dip-stats span{font-size:10px;color:#6B7A78;text-transform:uppercase}
+.dip-list{text-align:left;font-size:13px}
+.dip-list div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.dip-list b{color:#06483E}
+.dip-date{margin-top:12px;font-size:12px;color:#8A9}
