@@ -429,3 +429,22 @@ p{margin:0}
 .ava-ck{width:20px;height:20px;border-radius:50%;background:var(--yellow-soft);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent)}
 .ava-acc.on .ava-ck{background:var(--accent);color:#fff}
 .ava-hint{font-size:12.5px;color:var(--ink-soft);text-align:center;margin:4px 0 6px}
+
+/* ---- titles, frames, badges ---- */
+.title-chip{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--yellow-soft);color:var(--accent);font-size:11px;font-weight:800;vertical-align:middle}
+.title-chip.big{margin:0;font-size:13px;padding:5px 14px;background:#fff;box-shadow:0 4px 12px rgba(133,72,0,.12)}
+.ha-tx b{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.ha-pic.fr2{box-shadow:0 0 0 3px #00B39B,0 4px 12px rgba(0,0,0,.2)}
+.ha-pic.fr3{box-shadow:0 0 0 3px #FF5A1F,0 0 0 5px #FFC300,0 4px 12px rgba(0,0,0,.2)}
+.ha-pic.fr4{box-shadow:0 0 0 3px #FFB800,0 0 0 6px rgba(255,184,0,.35),0 4px 14px rgba(0,0,0,.22)}
+.ava-stage.fr1{box-shadow:0 0 0 4px #fff,0 12px 26px rgba(133,72,0,.22)}
+.ava-stage.fr2{box-shadow:0 0 0 4px #00B39B,0 0 0 8px #D2F7EE,0 12px 26px rgba(133,72,0,.22)}
+.ava-stage.fr3{box-shadow:0 0 0 4px #FF5A1F,0 0 0 8px #FFC300,0 14px 28px rgba(255,90,31,.28)}
+.ava-stage.fr4{box-shadow:0 0 0 4px #FFB800,0 0 0 9px rgba(255,184,0,.4),0 0 26px rgba(255,184,0,.55)}
+.ava-lvline{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
+.ava-frname{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:2px;width:74px;padding:8px 4px;border-radius:16px;background:#fff;border:2px solid transparent;box-shadow:0 4px 12px rgba(133,72,0,.08);opacity:.45;filter:grayscale(1)}
+.badge.on{opacity:1;filter:none;border-color:var(--line)}
+.badge i{font-style:normal;font-size:22px;line-height:1}
+.badge small{font-size:10.5px;font-weight:700;text-align:center;line-height:1.15;color:var(--ink)}

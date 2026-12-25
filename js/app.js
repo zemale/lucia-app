@@ -58,6 +58,53 @@
 
   function levelInfo(){ var lv = Math.floor(S.xp / 120) + 1; return { lv: lv, cur: S.xp % 120, max: 120 }; }
 
+  var TITLES = [
+    { min: 1, name: 'Новичок' },
+    { min: 2, name: 'Ученица' },
+    { min: 4, name: 'Говорунья' },
+    { min: 6, name: 'Рассказчица' },
+    { min: 8, name: 'Звезда Испании' }
+  ];
+  function titleInfo(){
+    var lv = levelInfo().lv, t = TITLES[0];
+    TITLES.forEach(function(x){ if (lv >= x.min) t = x; });
+    return t;
+  }
+  var FRAMES = [
+    { min: 1, cls: 'fr1', name: 'Заря' },
+    { min: 3, cls: 'fr2', name: 'Олива' },
+    { min: 5, cls: 'fr3', name: 'Фламенко' },
+    { min: 8, cls: 'fr4', name: 'Золото' }
+  ];
+  function frameInfo(){
+    var lv = levelInfo().lv, f = FRAMES[0];
+    FRAMES.forEach(function(x){ if (lv >= x.min) f = x; });
+    return f;
+  }
+  function badgeList(){
+    var known = Object.keys(S.known || {}).length;
+    var cooked = Object.keys(S.cooked || {}).length;
+    var songs = Object.keys(S.songs || {}).length;
+    var trips = Object.keys(S.trips || {}).length;
+    var pets = Object.keys(S.pets || {}).length;
+    var lessons = 0;
+    COURSES.forEach(function(c){ lessons += courseProg(c.id); });
+    return [
+      { ic: '👣', name: 'Первый шаг', got: S.xp > 0 },
+      { ic: '🔥', name: '3 дня подряд', got: S.streak >= 3 },
+      { ic: '🌿', name: 'Неделя подряд', got: S.streak >= 7 },
+      { ic: '🔤', name: '20 букв', got: S.letters >= 20 },
+      { ic: '🧩', name: '20 слов собрано', got: S.words >= 20 },
+      { ic: '📚', name: '20 слов знаешь', got: known >= 20 },
+      { ic: '🗞️', name: '50 слов знаешь', got: known >= 50 },
+      { ic: '🎓', name: '10 уроков', got: lessons >= 10 },
+      { ic: '🥘', name: '3 блюда', got: cooked >= 3 },
+      { ic: '🐑', name: 'Питомец', got: pets >= 1 },
+      { ic: '🎵', name: 'Песня', got: songs >= 1 },
+      { ic: '🗺️', name: 'Путешествие', got: trips >= 1 }
+    ];
+  }
+
   function addXp(n){
     var bi = leagueInfo().idx;
     var bonus = leagueInfo().L.bonus;
@@ -109,8 +156,8 @@
     html += '<div class="hero">' +
       '<div class="hero-top"><div><div class="hello">¡Hola!</div><div class="sub">Испанский с Люсией</div></div>' +
       '<div class="streak">' + icon('flame') + '<span>' + S.streak + '</span></div></div>' +
-      '<button class="hero-ava" data-act="go" data-view="avatar"><span class="ha-pic">' + AVA.svg(avaState().char, avaState().outfit, avaState().acc) + '</span>' +
-      '<span class="ha-tx"><b>Моя аватарка</b><small>' + AVA.chars[avaState().char].name + ' · ' + AVA.outfits[avaState().outfit].name + '</small></span>' +
+      '<button class="hero-ava" data-act="go" data-view="avatar"><span class="ha-pic ' + frameInfo().cls + '">' + AVA.svg(avaState().char, avaState().outfit, avaState().acc) + '</span>' +
+      '<span class="ha-tx"><b>' + AVA.chars[avaState().char].name + '<em class="title-chip">' + titleInfo().name + '</em></b><small>' + AVA.outfits[avaState().outfit].name + ' · ур. ' + levelInfo().lv + '</small></span>' +
       '<span class="ha-go">Изменить ›</span></button>' +
       '<div class="hero-lv"><span>Лига «' + lg.L.name + '»</span><span>' + lg.cur + ' / ' + lg.need + ' опыта</span></div>' +
       '<div class="xpbar"><i style="width:' + Math.round(lg.cur / lg.need * 100) + '%"></i></div>' +
@@ -1589,7 +1636,16 @@
   function renderAvatar(){
     var a = avaState();
     var html = pagebar('Моя аватарка', 'home');
-    html += '<div class="ava-stage">' + AVA.svg(a.char, a.outfit, a.acc) + '</div>';
+    var ti = titleInfo(), fi = frameInfo();
+    html += '<div class="ava-stage ' + fi.cls + '">' + AVA.svg(a.char, a.outfit, a.acc) + '</div>';
+    html += '<div class="ava-lvline"><span class="title-chip big">' + ti.name + '</span><span class="ava-frname">рамка «' + fi.name + '» · ур. ' + levelInfo().lv + '</span></div>';
+    var bl = badgeList();
+    var got = bl.filter(function(b){ return b.got; }).length;
+    html += '<div class="section-title">Значки · ' + got + ' из ' + bl.length + '</div><div class="badges">';
+    bl.forEach(function(b){
+      html += '<span class="badge' + (b.got ? ' on' : '') + '"><i>' + b.ic + '</i><small>' + b.name + '</small></span>';
+    });
+    html += '</div>';
     html += '<div class="section-title">Персонаж</div><div class="ava-row ava-chars">';
     Object.keys(AVA.chars).forEach(function(id){
       html += '<button class="ava-char' + (a.char === id ? ' on' : '') + '" data-act="ava-char" data-id="' + id + '">' +
