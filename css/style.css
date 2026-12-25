@@ -405,3 +405,27 @@ p{margin:0}
 .lg-step-nm{font-size:10px;color:#8a6a45;text-align:center;line-height:1.15}
 .lg-step.sel .lg-step-nm{color:var(--ink);font-weight:700}
 @media (max-width:380px){.lg-step-nm{font-size:9px}.lg-emb{width:132px;height:132px}}
+
+/* ---- avatar ---- */
+.hero-ava{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 10px;padding:8px 12px 8px 8px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.42);border-radius:20px;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.ha-pic{width:56px;height:56px;border-radius:50%;overflow:hidden;flex:0 0 auto;box-shadow:0 4px 12px rgba(0,0,0,.2);border:2px solid #fff}
+.ha-pic svg{width:100%;height:100%;display:block}
+.ha-tx{display:flex;flex-direction:column;line-height:1.25;flex:1;min-width:0}
+.ha-tx b{font-size:16px}
+.ha-tx small{font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-go{font-size:13px;font-weight:700;opacity:.95;flex:0 0 auto}
+.ava-stage{width:210px;height:210px;margin:6px auto 14px;border-radius:50%;overflow:hidden;box-shadow:0 12px 26px rgba(133,72,0,.22)}
+.ava-stage svg{width:100%;height:100%;display:block}
+.ava-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ava-char,.ava-out,.ava-acc{font:inherit;cursor:pointer;border:2px solid transparent;background:#fff;box-shadow:0 4px 12px rgba(133,72,0,.1);color:var(--ink);border-radius:18px}
+.ava-char{flex:1 1 30%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 6px}
+.ava-char.on,.ava-out.on,.ava-acc.on{border-color:var(--accent);background:var(--accent-soft)}
+.ava-mini{width:44px;height:44px;border-radius:50%;overflow:hidden;display:block}
+.ava-mini svg{width:100%;height:100%;display:block}
+.ava-cn{font-size:12.5px;font-weight:700}
+.ava-out{flex:1 1 44%;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13.5px;font-weight:700}
+.ava-out i{width:26px;height:26px;border-radius:50%;flex:0 0 auto;background:linear-gradient(135deg,var(--c1),var(--c2));border:3px solid var(--dress);box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.ava-acc{display:flex;align-items:center;gap:6px;padding:8px 12px;font-size:13.5px}
+.ava-ck{width:20px;height:20px;border-radius:50%;background:var(--yellow-soft);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent)}
+.ava-acc.on .ava-ck{background:var(--accent);color:#fff}
+.ava-hint{font-size:12.5px;color:var(--ink-soft);text-align:center;margin:4px 0 6px}

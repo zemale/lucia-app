@@ -21,7 +21,7 @@
   }
   function load(){ try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return s; } catch(e){} return null; }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
-  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [], cooked: {}, songs: {}, acc: {}, worn: null, house: {}, landmarks: {} }; }
+  function fresh(){ return { flags: 0, xp: 0, streak: 0, last: null, built: {}, letters: 0, words: 0, quizBest: 0, pets: {}, food: {}, active: null, dailyDate: null, dailyIdx: 0, trips: {}, course: null, courseDone: {}, known: {}, mistakes: {}, diary: [], cooked: {}, songs: {}, acc: {}, worn: null, house: {}, landmarks: {}, avatar: { char: 'carmen', outfit: 'sevillana', acc: [] } }; }
 
   function petDef(id){ for (var i = 0; i < PETS.length; i++) if (PETS[i].id === id) return PETS[i]; return null; }
   function foodDef(id){ for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === id) return FOODS[i]; return null; }
@@ -109,6 +109,9 @@
     html += '<div class="hero">' +
       '<div class="hero-top"><div><div class="hello">¡Hola!</div><div class="sub">Испанский с Люсией</div></div>' +
       '<div class="streak">' + icon('flame') + '<span>' + S.streak + '</span></div></div>' +
+      '<button class="hero-ava" data-act="go" data-view="avatar"><span class="ha-pic">' + AVA.svg(avaState().char, avaState().outfit, avaState().acc) + '</span>' +
+      '<span class="ha-tx"><b>Моя аватарка</b><small>' + AVA.chars[avaState().char].name + ' · ' + AVA.outfits[avaState().outfit].name + '</small></span>' +
+      '<span class="ha-go">Изменить ›</span></button>' +
       '<div class="hero-lv"><span>Лига «' + lg.L.name + '»</span><span>' + lg.cur + ' / ' + lg.need + ' опыта</span></div>' +
       '<div class="xpbar"><i style="width:' + Math.round(lg.cur / lg.need * 100) + '%"></i></div>' +
       '<button class="hero-league" data-act="go" data-view="leagues"><span class="hl-emb" style="--c1:' + lg.L.c1 + ';--soft:' + lg.L.soft + '">' + lg.L.svg + '</span>' +
@@ -1576,6 +1579,39 @@
     { view: 'shop', icon: 'store', label: 'Лавка' }
   ];
 
+  // ---------- avatar ----------
+  function avaState(){
+    if (!S.avatar || !AVA.chars[S.avatar.char]) S.avatar = { char: 'carmen', outfit: 'sevillana', acc: [] };
+    if (!AVA.outfits[S.avatar.outfit]) S.avatar.outfit = 'sevillana';
+    if (!Array.isArray(S.avatar.acc)) S.avatar.acc = [];
+    return S.avatar;
+  }
+  function renderAvatar(){
+    var a = avaState();
+    var html = pagebar('Моя аватарка', 'home');
+    html += '<div class="ava-stage">' + AVA.svg(a.char, a.outfit, a.acc) + '</div>';
+    html += '<div class="section-title">Персонаж</div><div class="ava-row ava-chars">';
+    Object.keys(AVA.chars).forEach(function(id){
+      html += '<button class="ava-char' + (a.char === id ? ' on' : '') + '" data-act="ava-char" data-id="' + id + '">' +
+        '<span class="ava-mini">' + AVA.svg(id, a.outfit, []) + '</span><span class="ava-cn">' + AVA.chars[id].name + '</span></button>';
+    });
+    html += '</div>';
+    html += '<div class="section-title">Наряд</div><div class="ava-row ava-outs">';
+    Object.keys(AVA.outfits).forEach(function(id){
+      var o = AVA.outfits[id];
+      html += '<button class="ava-out' + (a.outfit === id ? ' on' : '') + '" data-act="ava-out" data-id="' + id + '" style="--c1:' + o.bgA + ';--c2:' + o.bgB + ';--dress:' + o.dress + '">' +
+        '<i></i><span>' + o.name + '</span></button>';
+    });
+    html += '</div>';
+    html += '<div class="section-title">Аксессуары</div><div class="ava-row ava-accs">';
+    Object.keys(AVA.accessories).forEach(function(id){
+      var on = a.acc.indexOf(id) >= 0;
+      html += '<button class="ava-acc' + (on ? ' on' : '') + '" data-act="ava-acc" data-id="' + id + '"><span class="ava-ck">' + (on ? '✓' : '+') + '</span>' + AVA.accessories[id] + '</button>';
+    });
+    html += '</div><div class="ava-hint">Всё сохраняется само — аватарку видно на главной.</div>';
+    return html;
+  }
+
   function render(){
     var app = document.getElementById('app');
     var html = '';
@@ -1612,6 +1648,7 @@
     else if (ui.view === 'exam') html = renderExam();
     else if (ui.view === 'diploma') html = renderDiploma();
     else if (ui.view === 'leagues') html = renderLeagues();
+    else if (ui.view === 'avatar') html = renderAvatar();
     else if (ui.view === 'stats') html = renderStats();
     else html = renderHome();
     app.innerHTML = html;
@@ -1996,6 +2033,9 @@
   // ---------- actions ----------
   function onAction(act, el){
     if (act === 'tab' || act === 'go') { go(el.dataset.view); return; }
+    if (act === 'ava-char') { var av1 = avaState(); av1.char = el.dataset.id; save(); render(); return; }
+    if (act === 'ava-out') { var av2 = avaState(); av2.outfit = el.dataset.id; save(); render(); return; }
+    if (act === 'ava-acc') { var av3 = avaState(); var aid = el.dataset.id; var ai = av3.acc.indexOf(aid); if (ai >= 0) av3.acc.splice(ai, 1); else av3.acc.push(aid); save(); render(); return; }
     if (act === 'speak') { speak(el.dataset.text); return; }
     if (act === 'rd-open') {
       ui.rd = { i: parseInt(el.dataset.i, 10) || 0, step: 0, micState: 'idle', micText: '', find: null, findPicked: null, strokes: 0, earned: 0 };
@@ -2104,6 +2144,7 @@
       if (lo.id === LM.id) {
         ui.lmSolved = true;
         if (!S.landmarks) S.landmarks = {};
+    avaState();
     if (S.lg === undefined) S.lg = null;
     if (!S.memWin) S.memWin = {};
     if (!S.listen) S.listen = {};
